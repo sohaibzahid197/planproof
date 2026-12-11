@@ -357,6 +357,19 @@ describe('Execution through the API', () => {
     expect(r.json.status).toBe('failed');
     expect(r.json.steps[0].state).toBe('failed');
     expect(r.json.steps[0].error).toMatch(/not accessible/);
+    // A failed comment may still have landed: retry refuses to re-send it, as a 409 conflict (not a 500).
+    const retry = await api(ctx, 'POST', `/api/sessions/${sid}/retry/s1`, { key: ctx.reviewerKey, body: {} });
+    expect(retry.status).toBe(409);
+    expect(retry.json.error).toMatch(/Retry refused: .*duplicate/);
+  });
+
+  it('retry without any approval is refused with 409', async () => {
+    const ctx = await start();
+    const { sid } = await stagedPlan(ctx);
+    const r = await api(ctx, 'POST', `/api/sessions/${sid}/retry/s1`, { key: ctx.reviewerKey, body: {} });
+    expect(r.status).toBe(409);
+    expect(r.json.error).toMatch(/^Retry refused/);
+    expect(writes(ctx)).toHaveLength(0);
   });
 
   it('a proof with a broken signature, or signed by an untrusted key, is rejected', async () => {

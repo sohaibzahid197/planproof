@@ -147,7 +147,7 @@ function engineError(err: unknown): HttpError {
   const msg = (err as Error).message ?? 'error';
   if (/^Unknown session/.test(msg)) return new HttpError(404, 'Session not found');
   if (/already running/.test(msg)) return new HttpError(409, msg);
-  if (/Cannot (approve|apply|reject|request changes) in status|already|stale|expired|mismatch|changed|Nothing approved|Only approved|does not need|Cannot confirm|signature|another plan|allowlist|modified|read-only/i.test(msg)) {
+  if (/^Retry refused|Cannot (approve|apply|reject|request changes) in status|already|stale|expired|mismatch|changed|Nothing approved|Only approved|does not need|Cannot confirm|signature|another plan|allowlist|modified|read-only/i.test(msg)) {
     return new HttpError(409, msg);
   }
   return new HttpError(500, 'Internal error');

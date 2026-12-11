@@ -52,7 +52,7 @@ Today's guardrails fall short in two ways:
   - Only the approved comments ran, and #5 is still open on GitHub.
 - **Final acceptance test (console in Chrome, real Claude, real GitHub):** [`scripts/acceptance.ts`](scripts/acceptance.ts). Results are in the report and screenshots below.
 - **Tests:**
-  - **160** automated tests, including 51 adversarial, real-HTTP and official-MCP-client tests, cross-process durability, and regressions from real GitHub responses
+  - **166** automated tests, including 56 adversarial, real-HTTP and official-MCP-client tests, cross-process durability, and regressions from real GitHub responses
   - **21** real-browser console checks (Chrome)
   - an **independent security audit** with all 20 findings fixed ([SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md))
 
@@ -127,7 +127,7 @@ node --env-file=.env scripts/live-github-test.ts
 node --env-file=.env scripts/acceptance.ts
 ```
 
-- `npm test`: 160 unit, adversarial, HTTP/MCP, durability and production-config tests.
+- `npm test`: 166 unit, adversarial, HTTP/MCP, durability and production-config tests.
 - `production-smoke.ts`, `judge-walkthrough.ts`, `tunnel-security-test.ts`: checks against the public deployment ([report](docs/PRODUCTION_TEST_REPORT.md)).
 - `a11y-scan.ts`: axe-core accessibility scan (WCAG 2.2 AA) of every screen, desktop and mobile. 0 violations.
 - `console.e2e.ts`: real Chrome, simulated GitHub (labelled as such).

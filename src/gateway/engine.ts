@@ -19,6 +19,10 @@ import type { Args, PlanStep, ToolDef } from '../core/types.ts';
 import { maxRisk } from '../core/types.ts';
 import { randomVirtualBase, UnresolvableVirtualValue, VirtualRegistry } from '../core/virtual.ts';
 import type { SessionStore } from './store.ts';
+import type { Effect } from '../core/types.ts';
+
+/** Effects that add something new each time they are sent: a re-send can duplicate them. */
+const NON_IDEMPOTENT: ReadonlySet<Effect> = new Set<Effect>(['create', 'comment', 'react', 'send', 'unknown-write']);
 
 export interface UpstreamLike {
   readonly name: string;
@@ -997,8 +1001,9 @@ export class Engine extends EventEmitter {
       this.save(s);
       if (step.state === 'applied') {
         await this.verifyStep(s, step);
-        // Our own write changed these resources: move the expected baseline forward.
-        for (const key of step.classification.resourceKeys) {
+        // Our own VERIFIED write changed these resources: move the expected baseline forward.
+        // Unverified writes never move it, so an outside change cannot be absorbed as "our own".
+        if (step.verification?.status === 'verified') for (const key of step.classification.resourceKeys) {
           const snap = await this.snapshot(key, step.server);
           if (snap) expected.set(key, snap);
         }
@@ -1071,6 +1076,8 @@ export class Engine extends EventEmitter {
   /**
    * Retry a step whose effect is proven absent. Always reconciles first: if the effect
    * is already there, nothing is re-sent (no duplicates, H1). Unknown -> refuse.
+   * Creates, comments and reactions are re-sent only when the signed ledger shows the
+   * write never reached GitHub; otherwise retry can only reconcile them.
    */
   async retryStep(sessionId: string, stepId: string): Promise<PlanStep> {
     return this.withLock(sessionId, async () => {
@@ -1117,6 +1124,11 @@ export class Engine extends EventEmitter {
       } else if (step.verification?.status === 'probe_error') {
         this.save(s);
         throw new Error('Cannot confirm whether the action already happened; not retrying (would risk a duplicate).');
+      } else if (NON_IDEMPOTENT.has(step.classification.effect) && !this.provablyNeverSent(s, stepId)) {
+        // A failed check is not proof of absence for these effects: a create whose title or labels differ,
+        // a comment beyond the first page, or a write that returned an error after it landed would all
+        // be duplicated by a re-send. Re-send only when the signed ledger shows the write never left Planproof.
+        refuse(`a ${step.classification.effect} cannot be safely re-sent unless it provably never reached GitHub (re-sending could create a duplicate). Check GitHub by hand, then plan it again if it is missing.`);
       } else if (step.verification?.status !== 'failed' && step.state === 'outcome_unknown') {
         // No verification contract (unverifiable) and the earlier attempt may have landed: re-sending could duplicate it.
         refuse('the earlier attempt may have succeeded and this action cannot be verified; re-sending could create a duplicate. Check GitHub by hand.');
@@ -1144,6 +1156,14 @@ export class Engine extends EventEmitter {
         }
         await this.verifyStep(s, step);
         if (step.state === 'outcome_unknown' && (step.verification as { status: string } | undefined)?.status === 'verified') step.state = 'applied';
+        if ((step.verification as { status: string } | undefined)?.status === 'verified') {
+          const expected = { ...(s.state.expectedSnapshot ?? s.state.approvalSnapshot ?? {}) };
+          for (const key of step.classification.resourceKeys) {
+            const snap = await this.snapshot(key, step.server);
+            if (snap) expected[key] = snap;
+          }
+          s.state.expectedSnapshot = expected;
+        }
       }
       if (['applied', 'partially_applied', 'applied_unverified', 'needs_attention', 'failed'].includes(s.state.status)) {
         s.state.status = this.computeStatus(s, token);
@@ -1152,6 +1172,22 @@ export class Engine extends EventEmitter {
       this.save(s);
       return step;
     });
+  }
+
+  /**
+   * True only when the signed ledger shows that this step's write never left Planproof: its
+   * attempts were all dropped by fault injection, and no real send (apply or retry) followed.
+   */
+  private provablyNeverSent(s: Session, stepId: string): boolean {
+    let attempts = 0;
+    let dropped = 0;
+    for (const e of s.ledger.events) {
+      const p = e.payload as { stepId?: unknown } | null;
+      if (p?.stepId !== stepId) continue;
+      if (e.type === 'step.attempting' || e.type === 'step.retry') attempts++;
+      if (e.type === 'chaos.injected') dropped++;
+    }
+    return attempts > 0 && attempts === dropped;
   }
 
   setChaos(sessionId: string, stepId: string | undefined): void {

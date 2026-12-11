@@ -698,3 +698,104 @@ describe('L. Final-audit regressions: retry and proof hardening', () => {
   });
 });
 
+
+describe('N. Retry never duplicates a create or a comment (second final-audit pass)', () => {
+  /** Wrap the fake so a hook runs after each real call and may replace its result. */
+  function hooked(after: (name: string, args: Record<string, unknown>, result: unknown, gh: FakeGitHub) => unknown) {
+    const gh = new FakeGitHub();
+    const realCall = gh.call.bind(gh);
+    gh.call = async (name, args) => after(name, args, await realCall(name, args), gh);
+    return gh;
+  }
+  async function planAndApply(ctx: ReturnType<typeof setup>, tool: string, args: Record<string, unknown>) {
+    await ctx.engine.handleCall(ctx.sid, tool, { ...R, ...args });
+    ctx.engine.submitPlan(ctx.engine.getSession(ctx.sid), 'x');
+    await ctx.engine.approve(ctx.sid, ['s1']);
+    await ctx.engine.apply(ctx.sid).catch(() => undefined);
+    return ctx.engine.getSession(ctx.sid).step('s1');
+  }
+
+  it('N-01 (N1) a created issue whose check failed (retitled right after creation) is never re-created', async () => {
+    let retitle = true;
+    const gh = hooked((name, args, r, g) => {
+      if (retitle && name === 'issue_write' && args.method === 'create') {
+        retitle = false;
+        const i = [...g.issues.values()].at(-1)!;
+        i.title = 'Retitled by a triage bot';
+      }
+      return r;
+    });
+    const ctx = setup({ gh });
+    const before = gh.issues.size;
+    const step = await planAndApply(ctx, 'issue_write', { method: 'create', title: 'Release checklist', labels: ['bug'] });
+    expect(step.verification?.status).toBe('failed'); // the issue EXISTS, but its title differs
+    expect(gh.issues.size).toBe(before + 1);
+    await expect(ctx.engine.retryStep(ctx.sid, 's1')).rejects.toThrow(/duplicate/);
+    expect(gh.issues.size).toBe(before + 1);
+    expect(ctx.engine.getSession(ctx.sid).ledger.events.some((e) => e.type === 'retry.refused')).toBe(true);
+  });
+
+  it('N-02 (N2) a comment the check cannot see (beyond the first page) is never posted twice', async () => {
+    const gh = hooked((name, args, r) => {
+      // GitHub lists comments oldest first, 100 per page: a new comment on a busy issue is not on page 1.
+      if (name === 'issue_read' && args.method === 'get_comments') {
+        const list = JSON.parse((r as { content: { text: string }[] }).content[0]!.text) as { body: string }[];
+        return { content: [{ type: 'text', text: JSON.stringify(list.filter((c) => c.body !== 'k')) }] };
+      }
+      return r;
+    });
+    const ctx = setup({ gh });
+    const step = await planAndApply(ctx, 'add_issue_comment', { issue_number: 1, body: 'k' });
+    expect(step.verification?.status).toBe('failed');
+    await expect(ctx.engine.retryStep(ctx.sid, 's1')).rejects.toThrow(/duplicate/);
+    expect(gh.issues.get(1)!.comments.filter((c) => c.body === 'k')).toHaveLength(1);
+  });
+
+  it('N-03 (N6) a create that returned an error but did land is never re-sent', async () => {
+    let fail = true;
+    const gh = hooked((name, args, r) => {
+      if (fail && name === 'issue_write' && args.method === 'create') {
+        fail = false;
+        return { content: [{ type: 'text', text: '502 Bad Gateway' }], isError: true }; // but the issue was created
+      }
+      return r;
+    });
+    const ctx = setup({ gh });
+    const before = gh.issues.size;
+    const step = await planAndApply(ctx, 'issue_write', { method: 'create', title: 'Release checklist', labels: ['bug'] });
+    expect(step.state).toBe('failed');
+    await expect(ctx.engine.retryStep(ctx.sid, 's1')).rejects.toThrow(/duplicate/);
+    expect(gh.issues.size).toBe(before + 1);
+  });
+
+  it('N-04 (N3) an outside change right after our write is not absorbed as our own; retry is refused', async () => {
+    let reopen = true;
+    const gh = hooked((name, args, r, g) => {
+      if (reopen && name === 'issue_write' && args.method === 'update') {
+        reopen = false;
+        const i = g.issues.get(1)!;
+        i.state = 'open'; // a bot reopens it at once
+        g.externalComment(1, 'reopened by bot');
+      }
+      return r;
+    });
+    const ctx = setup({ gh });
+    const step = await planAndApply(ctx, 'issue_write', { method: 'update', issue_number: 1, state: 'closed', state_reason: 'completed' });
+    expect(step.verification?.status).toBe('failed');
+    const before = ctx.writes().length;
+    await expect(ctx.engine.retryStep(ctx.sid, 's1')).rejects.toThrow(/changed since the approval/);
+    expect(ctx.writes().length).toBe(before);
+    expect(gh.issues.get(1)!.state).toBe('open');
+  });
+
+  it('N-05 a write Planproof itself never sent (fault-injection drop) can still be retried, exactly once', async () => {
+    const ctx = setup();
+    await ctx.engine.handleCall(ctx.sid, 'add_issue_comment', { ...R, issue_number: 1, body: 'k' });
+    ctx.engine.submitPlan(ctx.engine.getSession(ctx.sid), 'x');
+    await ctx.engine.approve(ctx.sid, ['s1']);
+    ctx.engine.setChaos(ctx.sid, 's1');
+    await ctx.engine.apply(ctx.sid);
+    expect((await ctx.engine.retryStep(ctx.sid, 's1')).verification?.status).toBe('verified');
+    expect(ctx.gh.issues.get(1)!.comments.filter((c) => c.body === 'k')).toHaveLength(1);
+  });
+});
