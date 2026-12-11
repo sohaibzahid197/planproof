@@ -1,0 +1,9 @@
+✓ hash chain intact (22 events)
+✓ 2 signed checkpoint(s), signed through event 22
+  signing key fingerprint: d1abc2fe18699a85c934a98df882a8ce09fca169dd393c6effef09539b1cea4f
+✓ signer matches the pinned key
+
+MCP session (claude-code) — status: applied
+  s1   applied          verified      comment on #14
+  s2   applied          verified      comment on #16
+  s3   planned          -             close issue #5 (completed)

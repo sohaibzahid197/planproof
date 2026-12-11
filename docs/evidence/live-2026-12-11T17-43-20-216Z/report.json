@@ -1,0 +1,215 @@
+{
+  "when": "2026-12-11T17:43:47.902Z",
+  "repo": "sohaibzahid197/acme-notes",
+  "readTokenSeparate": true,
+  "results": [
+    {
+      "step": "MCP initialize + tools/list (real GitHub tool definitions)",
+      "ok": true,
+      "detail": {
+        "count": 23,
+        "names": [
+          "add_issue_comment",
+          "create_branch",
+          "create_or_update_file",
+          "get_file_contents",
+          "get_label",
+          "issue_read",
+          "issue_write",
+          "label_write",
+          "list_branches",
+          "list_commits",
+          "list_issues",
+          "list_label",
+          "list_pull_requests",
+          "pull_request_read",
+          "search_issues",
+          "search_repositories",
+          "sub_issue_write",
+          "planproof_status",
+          "planproof_submit_plan",
+          "planproof_review_status",
+          "planproof_get_results",
+          "planproof_proof",
+          "planproof_submit_report"
+        ]
+      }
+    },
+    {
+      "step": "1. read repository metadata",
+      "ok": true,
+      "detail": {
+        "excerpt": "{\"total_count\":1,\"incomplete_results\":false,\"items\":[{\"id\":1492914330,\"name\":\"acme-notes\",\"full_name\":\"sohaibzahid197/acme-notes\",\"description\":\"Seeded demo sandbox for Planproof. All issues and PRs are test data.\",\"html_url\":\"https://github.com/sohaibzahid197/acme-notes\",\"language\":\"TypeScript\",\"st"
+      }
+    },
+    {
+      "step": "2. read issues (list_issues) and parse real shape",
+      "ok": true,
+      "detail": {
+        "facts": 16,
+        "sampleSnapshot": {
+          "state": "open",
+          "state_reason": null,
+          "title": "Proposal: plugin system",
+          "labels": [
+            "enhancement"
+          ],
+          "comments": null,
+          "updated_at": "2026-12-11T16:30:33Z"
+        }
+      }
+    },
+    {
+      "step": "3. read labels (issue #5 carries \"security\")",
+      "ok": true,
+      "detail": {
+        "labels": [
+          "bug",
+          "security",
+          "area/api"
+        ],
+        "snapshot": {
+          "state": "open",
+          "state_reason": null,
+          "title": "Session token written to debug log",
+          "labels": [
+            "area/api",
+            "bug",
+            "security"
+          ],
+          "comments": null,
+          "updated_at": "2026-12-11T16:30:24Z"
+        }
+      }
+    },
+    {
+      "step": "4. read comments (issue #14)",
+      "ok": true,
+      "detail": {
+        "excerpt": "[]"
+      }
+    },
+    {
+      "step": "5. read relevant pull requests (merged into release/2.0)",
+      "ok": true,
+      "detail": {
+        "excerpt": "[{\"number\":22,\"title\":\"Use random share IDs\",\"body\":\"Fixes #6\\n\\n_Seeded test data for the Planproof demo sandbox. Not a real project._\",\"state\":\"closed\",\"draft\":false,\"merged\":true,\"html_url\":\"https:"
+      }
+    },
+    {
+      "step": "mutations are intercepted while planning (GitHub unchanged)",
+      "ok": true,
+      "detail": {
+        "stage1": "[PLANNED — not executed. Step s1 (comment on #14) will run only after human approval in Planproof.]\n{\"id\":\"pp_v_0001\",\"url\":\"https://github.com/sohaibzahid197/a"
+      }
+    },
+    {
+      "step": "agent cannot approve its own plan (no such tool)",
+      "ok": true,
+      "detail": {
+        "response": "Unknown tool planproof_approve"
+      }
+    },
+    {
+      "step": "agent key refused on the reviewer approve endpoint",
+      "ok": true,
+      "detail": {
+        "status": 403
+      }
+    },
+    {
+      "step": "human reviewer approves ONE of two steps (authenticated)",
+      "ok": true,
+      "detail": {
+        "approved": [
+          "s1"
+        ],
+        "excluded": {},
+        "approver": "sohaib",
+        "expiresAt": "2026-12-11T18:13:33.108Z",
+        "repos": [
+          "sohaibzahid197/acme-notes"
+        ]
+      }
+    },
+    {
+      "step": "6. approved comment created through the approved workflow",
+      "ok": true,
+      "detail": {
+        "status": "applied",
+        "state": "applied",
+        "resultFromGitHub": {
+          "id": "7629307831",
+          "url": "https://github.com/sohaibzahid197/acme-notes/issues/14#issuecomment-7629307831"
+        }
+      }
+    },
+    {
+      "step": "7. verified using its actual GitHub ID",
+      "ok": true,
+      "detail": {
+        "verification": {
+          "status": "verified",
+          "detail": {
+            "contract": "comment 7629307831 exists on #14",
+            "probe": {
+              "tool": "issue_read",
+              "args": {
+                "owner": "sohaibzahid197",
+                "repo": "acme-notes",
+                "method": "get_comments",
+                "issue_number": 14,
+                "perPage": 100
+              }
+            },
+            "failures": []
+          }
+        },
+        "commentId": "7629307831"
+      }
+    },
+    {
+      "step": "independent REST check: approved comment exists exactly once (matching id)",
+      "ok": true,
+      "detail": {
+        "id": 7629307831,
+        "url": "https://github.com/sohaibzahid197/acme-notes/issues/14#issuecomment-7629307831"
+      }
+    },
+    {
+      "step": "8. unapproved mutation was never executed (absent on GitHub)",
+      "ok": true,
+      "detail": {
+        "absent": true
+      }
+    },
+    {
+      "step": "9. stale plan blocked after a real external change",
+      "ok": true,
+      "detail": {
+        "applyStatus": 409,
+        "error": "1 step(s) are stale: the world changed since approval. Re-plan, or apply the unaffected steps.",
+        "driftDiffs": {
+          "github:sohaibzahid197/acme-notes#issue:16": [
+            "comments: null → 1",
+            "updated_at: \"2026-12-11T16:30:33Z\" → \"2026-12-11T17:43:43Z\""
+          ]
+        }
+      }
+    },
+    {
+      "step": "10. proof export verifies against the published key, with real GitHub results inside",
+      "ok": true,
+      "detail": {
+        "ok": true,
+        "events": 18,
+        "checkpoints": 2,
+        "keyFingerprint": "d1abc2fe18699a85c934a98df882a8ce09fca169dd393c6effef09539b1cea4f",
+        "pinned": true,
+        "signedThrough": 18,
+        "unsignedTail": 0,
+        "fingerprint": "d1abc2fe18699a85c934a98df882a8ce09fca169dd393c6effef09539b1cea4f"
+      }
+    }
+  ]
+}

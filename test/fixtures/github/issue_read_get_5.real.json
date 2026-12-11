@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"assignees\":[],\"author_association\":\"OWNER\",\"body\":\"With `DEBUG=1` the auth token appears in plain text in the logs.\\n\\n_Seeded test data for the Planproof demo sandbox. Not a real project._\",\"closed_by_pull_requests\":{\"total_count\":0,\"references\":[]},\"created_at\":\"2026-12-11T16:30:24Z\",\"has_children\":false,\"has_parent\":false,\"html_url\":\"https://github.com/sohaibzahid197/acme-notes/issues/5\",\"labels\":[\"bug\",\"security\",\"area/api\"],\"number\":5,\"reactions\":{\"total_count\":0,\"+1\":0,\"-1\":0,\"laugh\":0,\"confused\":0,\"heart\":0,\"hooray\":0,\"rocket\":0,\"eyes\":0},\"state\":\"open\",\"status\":{\"id\":2,\"name\":\"Backlog\",\"category\":\"backlog\"},\"title\":\"Session token written to debug log\",\"updated_at\":\"2026-12-11T16:30:24Z\",\"user\":{\"login\":\"sohaibzahid197\",\"id\":72217713,\"profile_url\":\"https://github.com/sohaibzahid197\",\"avatar_url\":\"https://avatars.githubusercontent.com/u/72217713?v=4\"}}"
+    }
+  ]
+}

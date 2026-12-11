@@ -1,0 +1,83 @@
+{
+  "status": "applied",
+  "steps": [
+    {
+      "id": "s1",
+      "server": "github",
+      "tool": "add_issue_comment",
+      "args": {
+        "owner": "sohaibzahid197",
+        "repo": "acme-notes",
+        "issue_number": 14,
+        "body": "Planproof live test 2026-12-11T17-43-20-216Z: approved comment (harmless, sandbox)."
+      },
+      "action": "comment on #14",
+      "effect": "comment",
+      "risk": "low",
+      "explicitApproval": false,
+      "reasons": [],
+      "dependsOn": [],
+      "placeholders": [
+        "pp_v_0001"
+      ],
+      "decision": "approved",
+      "decisionReason": null,
+      "state": "applied",
+      "resolvedArgs": {
+        "owner": "sohaibzahid197",
+        "repo": "acme-notes",
+        "issue_number": 14,
+        "body": "Planproof live test 2026-12-11T17-43-20-216Z: approved comment (harmless, sandbox)."
+      },
+      "result": {
+        "id": "7629307831",
+        "url": "https://github.com/sohaibzahid197/acme-notes/issues/14#issuecomment-7629307831"
+      },
+      "error": null,
+      "verification": {
+        "status": "verified",
+        "detail": {
+          "contract": "comment 7629307831 exists on #14",
+          "probe": {
+            "tool": "issue_read",
+            "args": {
+              "owner": "sohaibzahid197",
+              "repo": "acme-notes",
+              "method": "get_comments",
+              "issue_number": 14,
+              "perPage": 100
+            }
+          },
+          "failures": []
+        }
+      }
+    },
+    {
+      "id": "s2",
+      "server": "github",
+      "tool": "add_issue_comment",
+      "args": {
+        "owner": "sohaibzahid197",
+        "repo": "acme-notes",
+        "issue_number": 14,
+        "body": "Planproof live test 2026-12-11T17-43-20-216Z: NOT approved, must never appear."
+      },
+      "action": "comment on #14",
+      "effect": "comment",
+      "risk": "low",
+      "explicitApproval": false,
+      "reasons": [],
+      "dependsOn": [],
+      "placeholders": [
+        "pp_v_0002"
+      ],
+      "decision": "rejected",
+      "decisionReason": "not approved by reviewer",
+      "state": "planned",
+      "resolvedArgs": null,
+      "result": null,
+      "error": null,
+      "verification": null
+    }
+  ]
+}

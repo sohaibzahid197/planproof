@@ -1,0 +1,9 @@
+{
+  "externalStatus": 201,
+  "apply": {
+    "status": 409,
+    "json": {
+      "error": "1 step(s) are stale: the world changed since approval. Re-plan, or apply the unaffected steps."
+    }
+  }
+}

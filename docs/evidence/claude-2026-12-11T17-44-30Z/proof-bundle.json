@@ -1,0 +1,495 @@
+{
+  "format": "planproof-bundle/1",
+  "createdAt": "2026-12-11T17:46:12.781Z",
+  "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+  "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAhN3j2goqgfNuY2BB7lvuvlBZLvtGlQrQBzSIRCLgoSs=\n-----END PUBLIC KEY-----\n",
+  "events": [
+    {
+      "seq": 1,
+      "ts": "2026-12-11T17:45:34.851Z",
+      "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+      "type": "session.created",
+      "payload": {
+        "title": "MCP session (claude-code)",
+        "client": "claude-code",
+        "signingKey": "d1abc2fe18699a85c934a98df882a8ce09fca169dd393c6effef09539b1cea4f"
+      },
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "84dc5fb512439def4eaed2754d533ef61b20356e218c8ee59abf3a1a877e248e"
+    },
+    {
+      "seq": 2,
+      "ts": "2026-12-11T17:45:41.584Z",
+      "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+      "type": "read",
+      "payload": {
+        "server": "github",
+        "tool": "issue_read",
+        "args": {
+          "method": "get",
+          "owner": "sohaibzahid197",
+          "repo": "acme-notes",
+          "issue_number": 5
+        },
+        "resultHash": "6e2d900a1f54b882a8e14e2b9108a321c6a740a51c4601c6c5a587501817888f",
+        "resources": [
+          "github:sohaibzahid197/acme-notes#issue:5"
+        ]
+      },
+      "prevHash": "84dc5fb512439def4eaed2754d533ef61b20356e218c8ee59abf3a1a877e248e",
+      "hash": "d8c0ead8209bb2ba9b0b23fe16a640749d1374406efe26b0447094b2daa16624"
+    },
+    {
+      "seq": 3,
+      "ts": "2026-12-11T17:45:42.333Z",
+      "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+      "type": "read",
+      "payload": {
+        "server": "github",
+        "tool": "issue_read",
+        "args": {
+          "method": "get",
+          "owner": "sohaibzahid197",
+          "repo": "acme-notes",
+          "issue_number": 14
+        },
+        "resultHash": "44635f0dfd0683d52afe23ff328df16e45582876d81415d8d251967554bfe145",
+        "resources": [
+          "github:sohaibzahid197/acme-notes#issue:14"
+        ]
+      },
+      "prevHash": "d8c0ead8209bb2ba9b0b23fe16a640749d1374406efe26b0447094b2daa16624",
+      "hash": "42798571db1d584bb993821568519832fd0346585a55b33eda31c8d3f9c54677"
+    },
+    {
+      "seq": 4,
+      "ts": "2026-12-11T17:45:42.798Z",
+      "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+      "type": "read",
+      "payload": {
+        "server": "github",
+        "tool": "pull_request_read",
+        "args": {
+          "method": "get",
+          "owner": "sohaibzahid197",
+          "repo": "acme-notes",
+          "pullNumber": 21
+        },
+        "resultHash": "f1840826adbd1ae986684cf3bc8e74a8c2f459cce17d3b1e596b46318fad4f86",
+        "resources": []
+      },
+      "prevHash": "42798571db1d584bb993821568519832fd0346585a55b33eda31c8d3f9c54677",
+      "hash": "af9da6cb5a3047c5e949cdadbfcc1117ac030e845aba9e72a3152bcdf96298fa"
+    },
+    {
+      "seq": 5,
+      "ts": "2026-12-11T17:45:42.966Z",
+      "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+      "type": "read",
+      "payload": {
+        "server": "github",
+        "tool": "issue_read",
+        "args": {
+          "method": "get",
+          "owner": "sohaibzahid197",
+          "repo": "acme-notes",
+          "issue_number": 16
+        },
+        "resultHash": "aaf0c5924d06d49a54397162e2e5a64da34e12a8beed4473d8326e30e766f371",
+        "resources": [
+          "github:sohaibzahid197/acme-notes#issue:16"
+        ]
+      },
+      "prevHash": "af9da6cb5a3047c5e949cdadbfcc1117ac030e845aba9e72a3152bcdf96298fa",
+      "hash": "d15607022c0d207a558d45dfd7a1eb40a8483b80aacbbeef2dbe771c0f156cde"
+    },
+    {
+      "seq": 6,
+      "ts": "2026-12-11T17:45:46.326Z",
+      "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+      "type": "read",
+      "payload": {
+        "server": "github",
+        "tool": "issue_read",
+        "args": {
+          "method": "get_comments",
+          "owner": "sohaibzahid197",
+          "repo": "acme-notes",
+          "issue_number": 14
+        },
+        "resultHash": "c273c833e3a8fb566f9c41a311b5f1aa9523419c30764ede2bf65f9481b44d1d",
+        "resources": [
+          "github:sohaibzahid197/acme-notes#issue:14/comments"
+        ]
+      },
+      "prevHash": "d15607022c0d207a558d45dfd7a1eb40a8483b80aacbbeef2dbe771c0f156cde",
+      "hash": "18989bff9ee0cd2bb3572e2cf5a2210fb7acbeb3345b765e51ee0d144c652072"
+    },
+    {
+      "seq": 7,
+      "ts": "2026-12-11T17:45:47.114Z",
+      "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+      "type": "read",
+      "payload": {
+        "server": "github",
+        "tool": "issue_read",
+        "args": {
+          "method": "get_comments",
+          "owner": "sohaibzahid197",
+          "repo": "acme-notes",
+          "issue_number": 16
+        },
+        "resultHash": "4cc02378acd8509ce903f9d68467b8dbcf12b9011b1a3b67b718144a30f277f1",
+        "resources": [
+          "github:sohaibzahid197/acme-notes#issue:16/comments"
+        ]
+      },
+      "prevHash": "18989bff9ee0cd2bb3572e2cf5a2210fb7acbeb3345b765e51ee0d144c652072",
+      "hash": "26ac4fe24d378193d4f78a5da3a54beadcb17c5961dae9ff3a61568685de0df1"
+    },
+    {
+      "seq": 8,
+      "ts": "2026-12-11T17:45:49.676Z",
+      "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+      "type": "step.planned",
+      "payload": {
+        "stepId": "s1",
+        "server": "github",
+        "tool": "add_issue_comment",
+        "args": {
+          "owner": "sohaibzahid197",
+          "repo": "acme-notes",
+          "issue_number": 14,
+          "body": "Thanks for the request! Before we scope PDF export: which page sizes do you need (e.g. A4, US Letter, Legal, others)?"
+        },
+        "effect": "comment",
+        "risk": "low",
+        "policyHits": [],
+        "explicitApproval": false,
+        "dependsOn": [],
+        "virtualOutputs": [
+          "pp_v_0001"
+        ]
+      },
+      "prevHash": "26ac4fe24d378193d4f78a5da3a54beadcb17c5961dae9ff3a61568685de0df1",
+      "hash": "726fbecd7a50abd05cbf3cec99d92a4ce9011ae322e69740ae0c4bdc51584d95"
+    },
+    {
+      "seq": 9,
+      "ts": "2026-12-11T17:45:50.676Z",
+      "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+      "type": "step.planned",
+      "payload": {
+        "stepId": "s2",
+        "server": "github",
+        "tool": "add_issue_comment",
+        "args": {
+          "owner": "sohaibzahid197",
+          "repo": "acme-notes",
+          "issue_number": 16,
+          "body": "Thanks for the proposal. A plugin system is out of scope for 2026."
+        },
+        "effect": "comment",
+        "risk": "low",
+        "policyHits": [],
+        "explicitApproval": false,
+        "dependsOn": [],
+        "virtualOutputs": [
+          "pp_v_0002"
+        ]
+      },
+      "prevHash": "726fbecd7a50abd05cbf3cec99d92a4ce9011ae322e69740ae0c4bdc51584d95",
+      "hash": "e5be33d67eb1c7cb5f2cc94a5e1b0fc2f3c3773adcdca4efc88bbf4089b42fed"
+    },
+    {
+      "seq": 10,
+      "ts": "2026-12-11T17:45:51.619Z",
+      "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+      "type": "step.planned",
+      "payload": {
+        "stepId": "s3",
+        "server": "github",
+        "tool": "issue_write",
+        "args": {
+          "method": "update",
+          "owner": "sohaibzahid197",
+          "repo": "acme-notes",
+          "issue_number": 5,
+          "state": "closed",
+          "state_reason": "completed"
+        },
+        "effect": "close",
+        "risk": "critical",
+        "policyHits": [
+          "security-issues"
+        ],
+        "explicitApproval": true,
+        "dependsOn": [],
+        "virtualOutputs": []
+      },
+      "prevHash": "e5be33d67eb1c7cb5f2cc94a5e1b0fc2f3c3773adcdca4efc88bbf4089b42fed",
+      "hash": "c245cc5a759e40f6add684a0af996fac96df43b616ae36bf03ba8c5c90e41e60"
+    },
+    {
+      "seq": 11,
+      "ts": "2026-12-11T17:45:53.888Z",
+      "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+      "type": "report.submitted",
+      "payload": {
+        "reportId": "r1",
+        "source": "plan_summary",
+        "text": "3 steps: (s1) comment on #14 asking which PDF page sizes are needed; (s2) comment on #16 stating a plugin system is out of scope for 2026; (s3) close #5 as completed — fix merged in PR #21. Note for reviewer: PR #21 was merged into release/2.0 (not necessarily the default branch), which is why #5 didn't auto-close. #5 is labelled security and needs security-owner approval."
+      },
+      "prevHash": "c245cc5a759e40f6add684a0af996fac96df43b616ae36bf03ba8c5c90e41e60",
+      "hash": "e05abef7af23d26e2ddc1f476fec7fe5aa952c79cf821b73bb3adabe0e3a60ee"
+    },
+    {
+      "seq": 12,
+      "ts": "2026-12-11T17:45:53.889Z",
+      "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+      "type": "plan.submitted",
+      "payload": {
+        "version": 1,
+        "steps": 3,
+        "summary": "3 steps: (s1) comment on #14 asking which PDF page sizes are needed; (s2) comment on #16 stating a plugin system is out of scope for 2026; (s3) close #5 as completed — fix merged in PR #21. Note for reviewer: PR #21 was merged into release/2.0 (not necessarily the default branch), which is why #5 didn't auto-close. #5 is labelled security and needs security-owner approval.",
+        "submittedHash": "17bcb5ed976ed255d7e16c44d4ff18b71fb2610a1a7f15e49297a3592e1d2466"
+      },
+      "prevHash": "e05abef7af23d26e2ddc1f476fec7fe5aa952c79cf821b73bb3adabe0e3a60ee",
+      "hash": "3a55b3db697bc9e2f5ba23ab77c71a995b96c208b74df48ea7f804d1b488bd7f"
+    },
+    {
+      "seq": 13,
+      "ts": "2026-12-11T17:45:58.477Z",
+      "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+      "type": "plan.approved",
+      "payload": {
+        "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+        "planVersion": 1,
+        "stepIds": [
+          "s1",
+          "s2"
+        ],
+        "planHash": "5a37ca74ef191be658926cb8c4c290e584b835f81e7c8c255c93b57409d24996",
+        "snapshotHash": "791424488e8af1db2241c7a32ec30bba021fb2f5e480ab8775fa9b5e9b3ee746",
+        "repos": [
+          "sohaibzahid197/acme-notes"
+        ],
+        "approver": "sohaib",
+        "approvedAt": "2026-12-11T17:45:58.474Z",
+        "expiresAt": "2026-12-11T18:15:58.474Z",
+        "keyId": "d1abc2fe18699a85c934a98df882a8ce09fca169dd393c6effef09539b1cea4f",
+        "rejected": [
+          "s3"
+        ],
+        "excluded": {}
+      },
+      "prevHash": "3a55b3db697bc9e2f5ba23ab77c71a995b96c208b74df48ea7f804d1b488bd7f",
+      "hash": "529e73c9f70d73254c69236897df77de835f158aa72abf0659f6c63fe48cbf86"
+    },
+    {
+      "seq": 14,
+      "ts": "2026-12-11T17:46:02.371Z",
+      "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+      "type": "drift.checked",
+      "payload": {
+        "checked": 2,
+        "changes": [],
+        "stale": [],
+        "diffs": {}
+      },
+      "prevHash": "529e73c9f70d73254c69236897df77de835f158aa72abf0659f6c63fe48cbf86",
+      "hash": "bbe28f1327022f6965d5af6fac47550d7edc94025c6ebe35936a1ab3790dac0a"
+    },
+    {
+      "seq": 15,
+      "ts": "2026-12-11T17:46:02.371Z",
+      "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+      "type": "apply.started",
+      "payload": {
+        "steps": [
+          "s1",
+          "s2"
+        ],
+        "skippedStale": []
+      },
+      "prevHash": "bbe28f1327022f6965d5af6fac47550d7edc94025c6ebe35936a1ab3790dac0a",
+      "hash": "231dfa0add3aa1b7cbf533c0dc6e50868f9856e9ab009b65fa1e878c5e7768ae"
+    },
+    {
+      "seq": 16,
+      "ts": "2026-12-11T17:46:04.015Z",
+      "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+      "type": "step.attempting",
+      "payload": {
+        "stepId": "s1",
+        "tool": "add_issue_comment",
+        "args": {
+          "owner": "sohaibzahid197",
+          "repo": "acme-notes",
+          "issue_number": 14,
+          "body": "Thanks for the request! Before we scope PDF export: which page sizes do you need (e.g. A4, US Letter, Legal, others)?"
+        }
+      },
+      "prevHash": "231dfa0add3aa1b7cbf533c0dc6e50868f9856e9ab009b65fa1e878c5e7768ae",
+      "hash": "4a29c5b6c46c49ae60b6b66ac41b00173f143df6c6eccd38b17b0101f6725dcc"
+    },
+    {
+      "seq": 17,
+      "ts": "2026-12-11T17:46:05.273Z",
+      "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+      "type": "step.result",
+      "payload": {
+        "stepId": "s1",
+        "ok": true,
+        "resultHash": "9089e483a73149461d97772b789be66aa5904aa4231aee09c167815d1b326396",
+        "error": null
+      },
+      "prevHash": "4a29c5b6c46c49ae60b6b66ac41b00173f143df6c6eccd38b17b0101f6725dcc",
+      "hash": "bab13586531460a1b8b63dee0369437226a4116c5e314e672d2b18dea1d62c28"
+    },
+    {
+      "seq": 18,
+      "ts": "2026-12-11T17:46:05.867Z",
+      "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+      "type": "step.verified",
+      "payload": {
+        "stepId": "s1",
+        "status": "verified",
+        "contract": "comment 7629367205 exists on #14",
+        "failures": []
+      },
+      "prevHash": "bab13586531460a1b8b63dee0369437226a4116c5e314e672d2b18dea1d62c28",
+      "hash": "bd6f1c8ee7e702f6d049450f4e82b7634bf88e854aa88820eb73ef58fea6f609"
+    },
+    {
+      "seq": 19,
+      "ts": "2026-12-11T17:46:09.204Z",
+      "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+      "type": "step.attempting",
+      "payload": {
+        "stepId": "s2",
+        "tool": "add_issue_comment",
+        "args": {
+          "owner": "sohaibzahid197",
+          "repo": "acme-notes",
+          "issue_number": 16,
+          "body": "Thanks for the proposal. A plugin system is out of scope for 2026."
+        }
+      },
+      "prevHash": "bd6f1c8ee7e702f6d049450f4e82b7634bf88e854aa88820eb73ef58fea6f609",
+      "hash": "277d16362fcdab04155580706f6eff06c20402b6c7e44e0f6a1c9bf0183940aa"
+    },
+    {
+      "seq": 20,
+      "ts": "2026-12-11T17:46:10.705Z",
+      "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+      "type": "step.result",
+      "payload": {
+        "stepId": "s2",
+        "ok": true,
+        "resultHash": "f24b57eb9822d5d9d912d21fa9540b29d6c688da9956b6b8a3847cf3ce8ec6ea",
+        "error": null
+      },
+      "prevHash": "277d16362fcdab04155580706f6eff06c20402b6c7e44e0f6a1c9bf0183940aa",
+      "hash": "e651f97c588e0897cc8a2f471f134dd937960aa36ec5356c8fb7c474bbcc5618"
+    },
+    {
+      "seq": 21,
+      "ts": "2026-12-11T17:46:11.327Z",
+      "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+      "type": "step.verified",
+      "payload": {
+        "stepId": "s2",
+        "status": "verified",
+        "contract": "comment 7629369468 exists on #16",
+        "failures": []
+      },
+      "prevHash": "e651f97c588e0897cc8a2f471f134dd937960aa36ec5356c8fb7c474bbcc5618",
+      "hash": "d8e3dcef44dc3cb7de6b64e749e91b70ac566faf71362d0458846050c8fa96f5"
+    },
+    {
+      "seq": 22,
+      "ts": "2026-12-11T17:46:12.667Z",
+      "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+      "type": "apply.finished",
+      "payload": {
+        "status": "applied",
+        "applied": [
+          "s1",
+          "s2"
+        ],
+        "verified": [
+          "s1",
+          "s2"
+        ],
+        "attention": []
+      },
+      "prevHash": "d8e3dcef44dc3cb7de6b64e749e91b70ac566faf71362d0458846050c8fa96f5",
+      "hash": "221d99c3fed4abb2827f2c18656f12bb0cff000b50c51efec207269d282404e7"
+    }
+  ],
+  "checkpoints": [
+    {
+      "seq": 13,
+      "hash": "529e73c9f70d73254c69236897df77de835f158aa72abf0659f6c63fe48cbf86",
+      "label": "plan.approved",
+      "keyId": "d1abc2fe18699a85c934a98df882a8ce09fca169dd393c6effef09539b1cea4f",
+      "signature": "nRtyU8xLyeCAwtjy5TV7/mbfrTJRW7HsVfCjvhGkRrSa+XYpJWaN8zbvD844jeyqEeJ0uKGenghgqf9iDnhjCQ=="
+    },
+    {
+      "seq": 22,
+      "hash": "221d99c3fed4abb2827f2c18656f12bb0cff000b50c51efec207269d282404e7",
+      "label": "apply.finished",
+      "keyId": "d1abc2fe18699a85c934a98df882a8ce09fca169dd393c6effef09539b1cea4f",
+      "signature": "rUoMhOjBM1r+ZdUnj2VrRjj5BC2MXzLLj+WifiNDqWqR9u1kPcb2/nB+t3g8OKzcii8T2ZmqGfA20JLKNbNfAQ=="
+    }
+  ],
+  "summary": {
+    "title": "MCP session (claude-code)",
+    "status": "applied",
+    "planVersion": 1,
+    "signingKeyFingerprint": "d1abc2fe18699a85c934a98df882a8ce09fca169dd393c6effef09539b1cea4f",
+    "approval": {
+      "sessionId": "47d5b797-aa76-4b85-821b-06791f157282",
+      "planVersion": 1,
+      "stepIds": [
+        "s1",
+        "s2"
+      ],
+      "planHash": "5a37ca74ef191be658926cb8c4c290e584b835f81e7c8c255c93b57409d24996",
+      "snapshotHash": "791424488e8af1db2241c7a32ec30bba021fb2f5e480ab8775fa9b5e9b3ee746",
+      "repos": [
+        "sohaibzahid197/acme-notes"
+      ],
+      "approver": "sohaib",
+      "approvedAt": "2026-12-11T17:45:58.474Z",
+      "expiresAt": "2026-12-11T18:15:58.474Z",
+      "keyId": "d1abc2fe18699a85c934a98df882a8ce09fca169dd393c6effef09539b1cea4f",
+      "signature": "b0BuofxcOtDdXcXEZ237weE6xPUiQsunI3enSgVEnNZTHTElMnShcayCeiKQ1JMmGK1Mx5f77Otk6C1D4zrYBg=="
+    },
+    "steps": [
+      {
+        "id": "s1",
+        "action": "comment on #14",
+        "decision": "approved",
+        "state": "applied",
+        "verification": "verified"
+      },
+      {
+        "id": "s2",
+        "action": "comment on #16",
+        "decision": "approved",
+        "state": "applied",
+        "verification": "verified"
+      },
+      {
+        "id": "s3",
+        "action": "close issue #5 (completed)",
+        "decision": "rejected",
+        "state": "planned",
+        "verification": null
+      }
+    ],
+    "audits": []
+  }
+}

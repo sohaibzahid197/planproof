@@ -1,0 +1,8 @@
+{
+  "content": [
+    {
+      "type": "text",
+      "text": "{\"labels\":[{\"color\":\"d73a4a\",\"description\":\"Something isn't working\",\"id\":\"LA_kwDOWPwQms8AAAADIO4URQ\",\"name\":\"bug\"},{\"color\":\"1d76db\",\"description\":\"Backend / API\",\"id\":\"LA_kwDOWPwQms8AAAADIO4mKw\",\"name\":\"area/api\"},{\"color\":\"a2eeef\",\"description\":\"New feature or request\",\"id\":\"LA_kwDOWPwQms8AAAADIO4UfQ\",\"name\":\"enhancement\"},{\"color\":\"b60205\",\"description\":\"Security-sensitive: changes require the security owner\",\"id\":\"LA_kwDOWPwQms8AAAADIO4lzQ\",\"name\":\"security\"},{\"color\":\"5319e7\",\"description\":\"Frontend / UI\",\"id\":\"LA_kwDOWPwQms8AAAADIO4meQ\",\"name\":\"area/ui\"},{\"color\":\"cfd3d7\",\"description\":\"This issue already exists\",\"id\":\"LA_kwDOWPwQms8AAAADIO4UcQ\",\"name\":\"duplicate\"},{\"color\":\"0e8a16\",\"description\":\"Documentation\",\"id\":\"LA_kwDOWPwQms8AAAADIO4m-g\",\"name\":\"area/docs\"}],\"pageInfo\":{\"hasNextPage\":false,\"hasPreviousPage\":false,\"startCursor\":\"MQ\",\"endCursor\":\"Nw\"},\"totalCount\":7}"
+    }
+  ]
+}

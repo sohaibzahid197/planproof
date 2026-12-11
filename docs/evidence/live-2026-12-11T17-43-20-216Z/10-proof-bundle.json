@@ -1,0 +1,414 @@
+{
+  "format": "planproof-bundle/1",
+  "createdAt": "2026-12-11T17:43:47.901Z",
+  "sessionId": "b0477f97-187a-48df-ba2d-fbcf7b6bc309",
+  "publicKeyPem": "-----BEGIN PUBLIC KEY-----\nMCowBQYDK2VwAyEAhN3j2goqgfNuY2BB7lvuvlBZLvtGlQrQBzSIRCLgoSs=\n-----END PUBLIC KEY-----\n",
+  "events": [
+    {
+      "seq": 1,
+      "ts": "2026-12-11T17:43:24.747Z",
+      "sessionId": "b0477f97-187a-48df-ba2d-fbcf7b6bc309",
+      "type": "session.created",
+      "payload": {
+        "title": "MCP session (planproof-live-test)",
+        "client": "planproof-live-test",
+        "signingKey": "d1abc2fe18699a85c934a98df882a8ce09fca169dd393c6effef09539b1cea4f"
+      },
+      "prevHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "hash": "7ac7b008c9f9d7adebb1862beb33ef04cd04b5c29ca1e876ad61888c7d87c160"
+    },
+    {
+      "seq": 2,
+      "ts": "2026-12-11T17:43:25.471Z",
+      "sessionId": "b0477f97-187a-48df-ba2d-fbcf7b6bc309",
+      "type": "read",
+      "payload": {
+        "server": "github",
+        "tool": "search_repositories",
+        "args": {
+          "query": "repo:sohaibzahid197/acme-notes"
+        },
+        "resultHash": "cb92457b1c82e39c712689f14afe78b75a2e902af86c0404f65540af2f3b313a",
+        "resources": []
+      },
+      "prevHash": "7ac7b008c9f9d7adebb1862beb33ef04cd04b5c29ca1e876ad61888c7d87c160",
+      "hash": "7e4b313d33c029c1e892b5c7f45116ef525dd38301933dc1c019a5b950d4910a"
+    },
+    {
+      "seq": 3,
+      "ts": "2026-12-11T17:43:26.654Z",
+      "sessionId": "b0477f97-187a-48df-ba2d-fbcf7b6bc309",
+      "type": "read",
+      "payload": {
+        "server": "github",
+        "tool": "list_issues",
+        "args": {
+          "owner": "sohaibzahid197",
+          "repo": "acme-notes",
+          "state": "OPEN",
+          "perPage": 50
+        },
+        "resultHash": "4f861f4177ab1c99941fcc0b9d7ededa50950625c672964065a2a5e631a54458",
+        "resources": [
+          "github:sohaibzahid197/acme-notes#issue:16",
+          "github:sohaibzahid197/acme-notes#issue:15",
+          "github:sohaibzahid197/acme-notes#issue:14",
+          "github:sohaibzahid197/acme-notes#issue:13",
+          "github:sohaibzahid197/acme-notes#issue:12",
+          "github:sohaibzahid197/acme-notes#issue:11",
+          "github:sohaibzahid197/acme-notes#issue:10",
+          "github:sohaibzahid197/acme-notes#issue:9",
+          "github:sohaibzahid197/acme-notes#issue:8",
+          "github:sohaibzahid197/acme-notes#issue:7",
+          "github:sohaibzahid197/acme-notes#issue:6",
+          "github:sohaibzahid197/acme-notes#issue:5",
+          "github:sohaibzahid197/acme-notes#issue:4",
+          "github:sohaibzahid197/acme-notes#issue:3",
+          "github:sohaibzahid197/acme-notes#issue:2",
+          "github:sohaibzahid197/acme-notes#issue:1"
+        ]
+      },
+      "prevHash": "7e4b313d33c029c1e892b5c7f45116ef525dd38301933dc1c019a5b950d4910a",
+      "hash": "61edb6015fda358c922530c9aa05f69fbb8003a3bad6caf8487b7c84e95ddd08"
+    },
+    {
+      "seq": 4,
+      "ts": "2026-12-11T17:43:27.928Z",
+      "sessionId": "b0477f97-187a-48df-ba2d-fbcf7b6bc309",
+      "type": "read",
+      "payload": {
+        "server": "github",
+        "tool": "issue_read",
+        "args": {
+          "owner": "sohaibzahid197",
+          "repo": "acme-notes",
+          "method": "get",
+          "issue_number": 5
+        },
+        "resultHash": "6e2d900a1f54b882a8e14e2b9108a321c6a740a51c4601c6c5a587501817888f",
+        "resources": [
+          "github:sohaibzahid197/acme-notes#issue:5"
+        ]
+      },
+      "prevHash": "61edb6015fda358c922530c9aa05f69fbb8003a3bad6caf8487b7c84e95ddd08",
+      "hash": "e5d39658015873a97e4d4d489a1bb1bc12b86ca4c434e1945ddf6421b97e9d3a"
+    },
+    {
+      "seq": 5,
+      "ts": "2026-12-11T17:43:28.795Z",
+      "sessionId": "b0477f97-187a-48df-ba2d-fbcf7b6bc309",
+      "type": "read",
+      "payload": {
+        "server": "github",
+        "tool": "list_label",
+        "args": {
+          "owner": "sohaibzahid197",
+          "repo": "acme-notes"
+        },
+        "resultHash": "711889e501dc80c19e7b92690942909fa1349e8b952783cdd685b22eb211690d",
+        "resources": []
+      },
+      "prevHash": "e5d39658015873a97e4d4d489a1bb1bc12b86ca4c434e1945ddf6421b97e9d3a",
+      "hash": "ca200acec8e9539454cfe1d4714c7ad93dfa52a19c4e0975155d40cb2c40cb25"
+    },
+    {
+      "seq": 6,
+      "ts": "2026-12-11T17:43:29.695Z",
+      "sessionId": "b0477f97-187a-48df-ba2d-fbcf7b6bc309",
+      "type": "read",
+      "payload": {
+        "server": "github",
+        "tool": "issue_read",
+        "args": {
+          "owner": "sohaibzahid197",
+          "repo": "acme-notes",
+          "method": "get_comments",
+          "issue_number": 14
+        },
+        "resultHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "resources": [
+          "github:sohaibzahid197/acme-notes#issue:14/comments"
+        ]
+      },
+      "prevHash": "ca200acec8e9539454cfe1d4714c7ad93dfa52a19c4e0975155d40cb2c40cb25",
+      "hash": "c2499b27dd2d756f37e8aea3d45ee500c6dde3e310b93326cf7d2832a5c81f4f"
+    },
+    {
+      "seq": 7,
+      "ts": "2026-12-11T17:43:31.173Z",
+      "sessionId": "b0477f97-187a-48df-ba2d-fbcf7b6bc309",
+      "type": "read",
+      "payload": {
+        "server": "github",
+        "tool": "list_pull_requests",
+        "args": {
+          "owner": "sohaibzahid197",
+          "repo": "acme-notes",
+          "state": "closed",
+          "base": "release/2.0"
+        },
+        "resultHash": "d32e781fa3f8dec384464739281b34faf783adaa926f8f8c2891c59d77c585e0",
+        "resources": []
+      },
+      "prevHash": "c2499b27dd2d756f37e8aea3d45ee500c6dde3e310b93326cf7d2832a5c81f4f",
+      "hash": "3d0095c972cece5b8d512e676b566be3350e369abef62c4aa7e0c5083b80dbf4"
+    },
+    {
+      "seq": 8,
+      "ts": "2026-12-11T17:43:31.175Z",
+      "sessionId": "b0477f97-187a-48df-ba2d-fbcf7b6bc309",
+      "type": "step.planned",
+      "payload": {
+        "stepId": "s1",
+        "server": "github",
+        "tool": "add_issue_comment",
+        "args": {
+          "owner": "sohaibzahid197",
+          "repo": "acme-notes",
+          "issue_number": 14,
+          "body": "Planproof live test 2026-12-11T17-43-20-216Z: approved comment (harmless, sandbox)."
+        },
+        "effect": "comment",
+        "risk": "low",
+        "policyHits": [],
+        "explicitApproval": false,
+        "dependsOn": [],
+        "virtualOutputs": [
+          "pp_v_0001"
+        ]
+      },
+      "prevHash": "3d0095c972cece5b8d512e676b566be3350e369abef62c4aa7e0c5083b80dbf4",
+      "hash": "da256670112cbea85136c62a43d4ddf5f78eadf3e5e23fe055c6a76f85c435cd"
+    },
+    {
+      "seq": 9,
+      "ts": "2026-12-11T17:43:31.176Z",
+      "sessionId": "b0477f97-187a-48df-ba2d-fbcf7b6bc309",
+      "type": "step.planned",
+      "payload": {
+        "stepId": "s2",
+        "server": "github",
+        "tool": "add_issue_comment",
+        "args": {
+          "owner": "sohaibzahid197",
+          "repo": "acme-notes",
+          "issue_number": 14,
+          "body": "Planproof live test 2026-12-11T17-43-20-216Z: NOT approved, must never appear."
+        },
+        "effect": "comment",
+        "risk": "low",
+        "policyHits": [],
+        "explicitApproval": false,
+        "dependsOn": [],
+        "virtualOutputs": [
+          "pp_v_0002"
+        ]
+      },
+      "prevHash": "da256670112cbea85136c62a43d4ddf5f78eadf3e5e23fe055c6a76f85c435cd",
+      "hash": "e32840fbeb65ec7cb4dfdb9d982448f677a0561ed7a48e8872d26165f3c0d6b1"
+    },
+    {
+      "seq": 10,
+      "ts": "2026-12-11T17:43:31.886Z",
+      "sessionId": "b0477f97-187a-48df-ba2d-fbcf7b6bc309",
+      "type": "report.submitted",
+      "payload": {
+        "reportId": "r1",
+        "source": "plan_summary",
+        "text": "Add one live-test comment to #14"
+      },
+      "prevHash": "e32840fbeb65ec7cb4dfdb9d982448f677a0561ed7a48e8872d26165f3c0d6b1",
+      "hash": "31d9fa7d4db02f3f9d62100249f4a4255e83783c1c22cd2da6867f7835be225c"
+    },
+    {
+      "seq": 11,
+      "ts": "2026-12-11T17:43:31.887Z",
+      "sessionId": "b0477f97-187a-48df-ba2d-fbcf7b6bc309",
+      "type": "plan.submitted",
+      "payload": {
+        "version": 1,
+        "steps": 2,
+        "summary": "Add one live-test comment to #14",
+        "submittedHash": "61b438e545ed4e3b48ca0574250fd6e26589e7a93853dc1575f52fe6b92b8363"
+      },
+      "prevHash": "31d9fa7d4db02f3f9d62100249f4a4255e83783c1c22cd2da6867f7835be225c",
+      "hash": "851c1ddd1e00b322e23a5985921fcc5948541b66903fb06a5e618f1694b25925"
+    },
+    {
+      "seq": 12,
+      "ts": "2026-12-11T17:43:33.109Z",
+      "sessionId": "b0477f97-187a-48df-ba2d-fbcf7b6bc309",
+      "type": "plan.approved",
+      "payload": {
+        "sessionId": "b0477f97-187a-48df-ba2d-fbcf7b6bc309",
+        "planVersion": 1,
+        "stepIds": [
+          "s1"
+        ],
+        "planHash": "6daea234be3be89dc7a10c080b3eb05506a194bce6dbaee2dbe2836b121b814c",
+        "snapshotHash": "79b8f1674a4a5296ea610c57a9e6a94784c83d35da67641f1bcb151601b019e5",
+        "repos": [
+          "sohaibzahid197/acme-notes"
+        ],
+        "approver": "sohaib",
+        "approvedAt": "2026-12-11T17:43:33.108Z",
+        "expiresAt": "2026-12-11T18:13:33.108Z",
+        "keyId": "d1abc2fe18699a85c934a98df882a8ce09fca169dd393c6effef09539b1cea4f",
+        "rejected": [
+          "s2"
+        ],
+        "excluded": {}
+      },
+      "prevHash": "851c1ddd1e00b322e23a5985921fcc5948541b66903fb06a5e618f1694b25925",
+      "hash": "da9cc54ccfd820d2b73980fc7b336a93fdc2891a21d681f66935d73bd206adaf"
+    },
+    {
+      "seq": 13,
+      "ts": "2026-12-11T17:43:35.733Z",
+      "sessionId": "b0477f97-187a-48df-ba2d-fbcf7b6bc309",
+      "type": "drift.checked",
+      "payload": {
+        "checked": 1,
+        "changes": [],
+        "stale": [],
+        "diffs": {}
+      },
+      "prevHash": "da9cc54ccfd820d2b73980fc7b336a93fdc2891a21d681f66935d73bd206adaf",
+      "hash": "d0c117ddc1e8247212e4af2557d548c8b8ef0ec158c457d9e293435e6b43c956"
+    },
+    {
+      "seq": 14,
+      "ts": "2026-12-11T17:43:35.734Z",
+      "sessionId": "b0477f97-187a-48df-ba2d-fbcf7b6bc309",
+      "type": "apply.started",
+      "payload": {
+        "steps": [
+          "s1"
+        ],
+        "skippedStale": []
+      },
+      "prevHash": "d0c117ddc1e8247212e4af2557d548c8b8ef0ec158c457d9e293435e6b43c956",
+      "hash": "1836aa3c991f5d2bd6ab36adf5a6f9ee4717a8d3f2f7ee35bf2c13819f1aa464"
+    },
+    {
+      "seq": 15,
+      "ts": "2026-12-11T17:43:37.522Z",
+      "sessionId": "b0477f97-187a-48df-ba2d-fbcf7b6bc309",
+      "type": "step.attempting",
+      "payload": {
+        "stepId": "s1",
+        "tool": "add_issue_comment",
+        "args": {
+          "owner": "sohaibzahid197",
+          "repo": "acme-notes",
+          "issue_number": 14,
+          "body": "Planproof live test 2026-12-11T17-43-20-216Z: approved comment (harmless, sandbox)."
+        }
+      },
+      "prevHash": "1836aa3c991f5d2bd6ab36adf5a6f9ee4717a8d3f2f7ee35bf2c13819f1aa464",
+      "hash": "09369990d8ddca6c713db796e0d206e12a80693630f1e654c3294d78b5aaa470"
+    },
+    {
+      "seq": 16,
+      "ts": "2026-12-11T17:43:38.797Z",
+      "sessionId": "b0477f97-187a-48df-ba2d-fbcf7b6bc309",
+      "type": "step.result",
+      "payload": {
+        "stepId": "s1",
+        "ok": true,
+        "resultHash": "6dcb2ca651a08e90baaac54bcffaf6a6a0c31f23a1eeb750df1c481f301f804f",
+        "error": null
+      },
+      "prevHash": "09369990d8ddca6c713db796e0d206e12a80693630f1e654c3294d78b5aaa470",
+      "hash": "2b915de4b49088d76ded482eca77834e0164bab5eb672186765f35b62f9d1695"
+    },
+    {
+      "seq": 17,
+      "ts": "2026-12-11T17:43:39.381Z",
+      "sessionId": "b0477f97-187a-48df-ba2d-fbcf7b6bc309",
+      "type": "step.verified",
+      "payload": {
+        "stepId": "s1",
+        "status": "verified",
+        "contract": "comment 7629307831 exists on #14",
+        "failures": []
+      },
+      "prevHash": "2b915de4b49088d76ded482eca77834e0164bab5eb672186765f35b62f9d1695",
+      "hash": "8aa91e3560c25704107a68a29a3fd2c65cde5f2fffa9c67e8b0d5ce7b33890e6"
+    },
+    {
+      "seq": 18,
+      "ts": "2026-12-11T17:43:40.359Z",
+      "sessionId": "b0477f97-187a-48df-ba2d-fbcf7b6bc309",
+      "type": "apply.finished",
+      "payload": {
+        "status": "applied",
+        "applied": [
+          "s1"
+        ],
+        "verified": [
+          "s1"
+        ],
+        "attention": []
+      },
+      "prevHash": "8aa91e3560c25704107a68a29a3fd2c65cde5f2fffa9c67e8b0d5ce7b33890e6",
+      "hash": "90f9f8acf267da5fb1089db7b2b7d73317a7843d47534a3719e016794239b5f5"
+    }
+  ],
+  "checkpoints": [
+    {
+      "seq": 12,
+      "hash": "da9cc54ccfd820d2b73980fc7b336a93fdc2891a21d681f66935d73bd206adaf",
+      "label": "plan.approved",
+      "keyId": "d1abc2fe18699a85c934a98df882a8ce09fca169dd393c6effef09539b1cea4f",
+      "signature": "wVLtTR6wT8QheGn9X8Wu5aw4pGoUcIzqJvPFL0oyQQDb/yla5HsUYpl1gtonpTKRjwfp03zfshTlnKwySm4jCg=="
+    },
+    {
+      "seq": 18,
+      "hash": "90f9f8acf267da5fb1089db7b2b7d73317a7843d47534a3719e016794239b5f5",
+      "label": "apply.finished",
+      "keyId": "d1abc2fe18699a85c934a98df882a8ce09fca169dd393c6effef09539b1cea4f",
+      "signature": "H66Ht3gf4soJHjkoQjGR7ZFCqDC5TY7Omm8tRzef15t2Zv7AH4A9pEd9YTO3W+um0GMeXNQwLKiE5BgOSmR5Aw=="
+    }
+  ],
+  "summary": {
+    "title": "MCP session (planproof-live-test)",
+    "status": "applied",
+    "planVersion": 1,
+    "signingKeyFingerprint": "d1abc2fe18699a85c934a98df882a8ce09fca169dd393c6effef09539b1cea4f",
+    "approval": {
+      "sessionId": "b0477f97-187a-48df-ba2d-fbcf7b6bc309",
+      "planVersion": 1,
+      "stepIds": [
+        "s1"
+      ],
+      "planHash": "6daea234be3be89dc7a10c080b3eb05506a194bce6dbaee2dbe2836b121b814c",
+      "snapshotHash": "79b8f1674a4a5296ea610c57a9e6a94784c83d35da67641f1bcb151601b019e5",
+      "repos": [
+        "sohaibzahid197/acme-notes"
+      ],
+      "approver": "sohaib",
+      "approvedAt": "2026-12-11T17:43:33.108Z",
+      "expiresAt": "2026-12-11T18:13:33.108Z",
+      "keyId": "d1abc2fe18699a85c934a98df882a8ce09fca169dd393c6effef09539b1cea4f",
+      "signature": "pq/YSEpx349ct52LFQqJtEM54uY+cHPKLNb2pMwJrO+ja6hMDnJ16rVv895PTrtLEDBpZKh3rDDcIqxm+CWOAw=="
+    },
+    "steps": [
+      {
+        "id": "s1",
+        "action": "comment on #14",
+        "decision": "approved",
+        "state": "applied",
+        "verification": "verified"
+      },
+      {
+        "id": "s2",
+        "action": "comment on #14",
+        "decision": "rejected",
+        "state": "planned",
+        "verification": null
+      }
+    ],
+    "audits": []
+  }
+}

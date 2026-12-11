@@ -1,0 +1,49 @@
+[
+  {
+    "url": "https://api.github.com/repos/sohaibzahid197/acme-notes/issues/comments/7629307831",
+    "html_url": "https://github.com/sohaibzahid197/acme-notes/issues/14#issuecomment-7629307831",
+    "issue_url": "https://api.github.com/repos/sohaibzahid197/acme-notes/issues/14",
+    "id": 7629307831,
+    "node_id": "IC_kwDOWPwQms8AAAABxr3_tw",
+    "user": {
+      "login": "sohaibzahid197",
+      "id": 72217713,
+      "node_id": "MDQ6VXNlcjcyMjE3NzEz",
+      "avatar_url": "https://avatars.githubusercontent.com/u/72217713?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/sohaibzahid197",
+      "html_url": "https://github.com/sohaibzahid197",
+      "followers_url": "https://api.github.com/users/sohaibzahid197/followers",
+      "following_url": "https://api.github.com/users/sohaibzahid197/following{/other_user}",
+      "gists_url": "https://api.github.com/users/sohaibzahid197/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/sohaibzahid197/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/sohaibzahid197/subscriptions",
+      "organizations_url": "https://api.github.com/users/sohaibzahid197/orgs",
+      "repos_url": "https://api.github.com/users/sohaibzahid197/repos",
+      "events_url": "https://api.github.com/users/sohaibzahid197/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/sohaibzahid197/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "created_at": "2026-12-11T17:43:38Z",
+    "updated_at": "2026-12-11T17:43:38Z",
+    "body": "Planproof live test 2026-12-11T17-43-20-216Z: approved comment (harmless, sandbox).",
+    "author_association": "OWNER",
+    "pin": null,
+    "reactions": {
+      "url": "https://api.github.com/repos/sohaibzahid197/acme-notes/issues/comments/7629307831/reactions",
+      "total_count": 0,
+      "+1": 0,
+      "-1": 0,
+      "laugh": 0,
+      "hooray": 0,
+      "confused": 0,
+      "heart": 0,
+      "rocket": 0,
+      "eyes": 0
+    },
+    "performed_via_github_app": null,
+    "minimized": null
+  }
+]

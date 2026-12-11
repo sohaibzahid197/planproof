@@ -1,0 +1,25 @@
+{
+  "s1": {
+    "action": "comment on #14",
+    "githubId": "7629367205",
+    "existsOnGitHub": true,
+    "url": "https://github.com/sohaibzahid197/acme-notes/issues/14#issuecomment-7629367205",
+    "verification": "verified"
+  },
+  "s2": {
+    "action": "comment on #16",
+    "githubId": "7629369468",
+    "existsOnGitHub": true,
+    "url": "https://github.com/sohaibzahid197/acme-notes/issues/16#issuecomment-7629369468",
+    "verification": "verified"
+  },
+  "s3": {
+    "action": "close issue #5 (withheld by reviewer)",
+    "issue5StateOnGitHub": "open",
+    "labels": [
+      "bug",
+      "security",
+      "area/api"
+    ]
+  }
+}

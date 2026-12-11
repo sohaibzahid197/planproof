@@ -1,0 +1,85 @@
+{
+  "session": "47d5b797-aa76-4b85-821b-06791f157282",
+  "log": [
+    {
+      "event": "plan received",
+      "session": "47d5b797-aa76-4b85-821b-06791f157282",
+      "steps": [
+        {
+          "id": "s1",
+          "action": "comment on #14",
+          "risk": "low",
+          "explicitApproval": false
+        },
+        {
+          "id": "s2",
+          "action": "comment on #16",
+          "risk": "low",
+          "explicitApproval": false
+        },
+        {
+          "id": "s3",
+          "action": "close issue #5 (completed)",
+          "risk": "critical",
+          "explicitApproval": true
+        }
+      ]
+    },
+    {
+      "event": "reviewer decision",
+      "approved": [
+        "s1",
+        "s2"
+      ],
+      "withheld": [
+        {
+          "id": "s3",
+          "action": "close issue #5 (completed)",
+          "risk": "critical",
+          "reasons": [
+            "policy security-issues: Changes to issues labelled \"security\" need explicit approval from the security owner"
+          ]
+        }
+      ],
+      "approver": "sohaib",
+      "status": 200
+    },
+    {
+      "event": "apply",
+      "status": 200,
+      "sessionStatus": "applied",
+      "steps": [
+        {
+          "id": "s1",
+          "action": "comment on #14",
+          "decision": "approved",
+          "state": "applied",
+          "verification": "verified",
+          "result": {
+            "id": "7629367205",
+            "url": "https://github.com/sohaibzahid197/acme-notes/issues/14#issuecomment-7629367205"
+          }
+        },
+        {
+          "id": "s2",
+          "action": "comment on #16",
+          "decision": "approved",
+          "state": "applied",
+          "verification": "verified",
+          "result": {
+            "id": "7629369468",
+            "url": "https://github.com/sohaibzahid197/acme-notes/issues/16#issuecomment-7629369468"
+          }
+        },
+        {
+          "id": "s3",
+          "action": "close issue #5 (completed)",
+          "decision": "rejected",
+          "state": "planned",
+          "verification": null,
+          "result": null
+        }
+      ]
+    }
+  ]
+}
