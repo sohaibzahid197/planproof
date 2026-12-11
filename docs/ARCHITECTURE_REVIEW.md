@@ -73,3 +73,19 @@ No module gets rewritten.
 - No LLM in the apply, verify or drift paths.
 - Per-session hash chain with RFC 8785 canonical JSON.
 - Built-in SQLite and minimal dependencies (a small attack surface).
+
+## 5. Phase 2 status (Dec 11, evening)
+
+| Role | Now |
+|---|---|
+| 1. Agent | Authenticated MCP client (`ppa_` key). Its session is owned by its identity. It has no approve, apply or retry tool. Its key is refused on reviewer endpoints |
+| 2. Planning | Read-only GitHub connection (`X-MCP-Readonly`, separate read token). Policy label lookup is fail-closed |
+| 3. Human approval | Authenticated reviewer (`ppr_` key or login session with CSRF). The approval token binds the approver, repos, plan hash, snapshot and expiry |
+| 4. Executor | Only holder of the write connection. Validates the token, takes a cross-process lease lock, compare-and-swap state |
+| 5. Verification | Contract probes through the read connection, plus independent REST checks in the live test |
+| 6. Evidence | Persisted signing key, published fingerprint (`/.well-known/planproof-key.json`), pinned verification (`/api/verify`, CLI) |
+
+**Still open:**
+- the live GitHub run (blocked on tokens)
+- the external Claude client run
+- the reviewer console UI

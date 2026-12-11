@@ -30,14 +30,14 @@
 |---|---|---|---|---|
 | C1 | **Critical** | Execution does not enforce the signed approval | ✅ **Fixed** | B-02, B-03, T-C1-a, T-C1-b |
 | C2 | **Critical** | Proof bundles are self-certifying (key not pinned; key ephemeral) | ✅ **Fixed** (verifier pinning + keyId); key persistence lands with the CLI | H-02, T-C2-a |
-| C3 | **Critical** | Approval channel has no authentication or authorization (design) | ⏳ Built into the HTTP layer (next) | T-HTTP-01 (with HTTP layer) |
+| C3 | **Critical** | Approval channel has no authentication or authorization (design) | ✅ Fixed (Phase 2: separate agent and reviewer credentials, CSRF, sessions) | test/http.test.ts |
 | H1 | High | Ambiguous outcomes are treated as failures, and retry can duplicate writes | ✅ Fixed | C-03, T-H1-b, T-H1-c |
 | H2 | High | Verification false positives (label delete; matching comment by body) | ✅ Fixed | D-02, D-03 |
 | H3 | High | Drift: apply never re-checks; unread resources unchecked; field intersection can hide changes | ✅ Fixed (a, b, d); (c) mitigated by canonical snapshots; to re-test on real GitHub shapes | E-02, E-03, T-H3-d |
 | H4 | High | Security policy only fires if the agent happened to read the issue | ✅ Fixed (fail-closed) | F-02, T-H4-b |
 | H5 | High | Step ids reused across plan versions, so old placeholders resolve to new steps | ✅ Fixed | G-03 |
 | H6 | High | Final status says "applied" even when verification failed | ✅ Fixed | D-04 |
-| H7 | High | One write-capable upstream connection is used for planning reads (no defense in depth) | ✅ Engine supports separate read/write upstreams; wiring a read-only GitHub connection lands with `serve` | T-H7 |
+| H7 | High | One write-capable upstream connection is used for planning reads (no defense in depth) | ✅ Fixed (read and write connections; read-only mode; separate tokens when `GITHUB_READ_PAT` is set) | T-H7, test/http.test.ts |
 | M1 | Medium | Approvals never expire | ✅ Fixed (30 min default) | B-05 |
 | M2 | Medium | Approval not bound to the plan hash the reviewer saw | ✅ Fixed | B-04 |
 | M3 | Medium | Generic placeholder token `⟨pp:sN⟩` can be sent literally | ✅ Fixed | G-04 |
