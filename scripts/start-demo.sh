@@ -56,7 +56,9 @@ else
 fi
 
 # 2) Exactly one app container, bound to this Mac only, started with that origin.
-if [ "$(container_state)" = running ] && [ "$(container_origin)" = "$URL" ]; then
+CURRENT_IMAGE="$(docker image inspect -f '{{.Id}}' "$IMAGE")"
+RUNNING_IMAGE="$(docker inspect -f '{{.Image}}' "$NAME" 2>/dev/null || true)"
+if [ "$(container_state)" = running ] && [ "$(container_origin)" = "$URL" ] && [ "$RUNNING_IMAGE" = "$CURRENT_IMAGE" ]; then
   echo "Container already running for this URL."
 else
   if [ "$(container_state)" != absent ]; then docker stop -t 10 "$NAME" >/dev/null 2>&1 || true; docker rm "$NAME" >/dev/null; fi

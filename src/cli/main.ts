@@ -45,7 +45,7 @@ async function serve() {
     JSON.stringify({
       msg: 'planproof listening',
       port,
-      mcp: `${cfg.publicOrigin}/mcp`,
+      mcp: cfg.mcpLocalOnly ? `http://localhost:${cfg.port}/mcp (local agents only; not reachable through the public URL)` : `${cfg.publicOrigin}/mcp`,
       signingKeyFingerprint: app.signer.fingerprint(),
       readTokenSeparate: cfg.readTokenIsSeparate,
       tools: app.engine.listTools().length,
