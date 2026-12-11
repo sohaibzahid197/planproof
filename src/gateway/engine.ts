@@ -285,6 +285,15 @@ export class Session {
   }
 }
 
+export interface RecordedInfo {
+  /** When the real run happened (ISO). */
+  recordedAt: string;
+  /** Human-readable description shown in the console. */
+  note: string;
+  /** Where the raw evidence lives (repo path or URL). */
+  evidence?: string;
+}
+
 export class Engine extends EventEmitter {
   private readonly opts: EngineOptions;
   readonly sessions = new Map<string, Session>();
@@ -344,7 +353,24 @@ export class Engine extends EventEmitter {
     return s;
   }
 
+  /** Recorded demonstrations: real historical sessions shown read-only (never re-executed, never modified). */
+  private readonly recorded = new Map<string, RecordedInfo>();
+
+  markRecorded(id: string, info: RecordedInfo): void {
+    this.recorded.set(id, info);
+  }
+
+  recordedInfo(id: string): RecordedInfo | null {
+    return this.recorded.get(id) ?? null;
+  }
+
   private save(s: Session): void {
+    if (this.recorded.has(s.state.id)) {
+      // Discard any in-memory change: put back the stored, signed record, then refuse.
+      const stored = this.opts.store?.loadSession<SessionState>(s.state.id);
+      if (stored) this.sessions.set(s.state.id, new Session(stored));
+      throw new Error('Recorded demonstration is read-only');
+    }
     s.sync();
     if (this.opts.store) s.state.rev = this.opts.store.saveSession(s.state.id, s.state, s.state.rev ?? 0);
     this.opts.persist?.(s.state);
@@ -1205,7 +1231,7 @@ export class Engine extends EventEmitter {
   bundle(sessionId: string): ProofBundle {
     const s = this.getSession(sessionId);
     const lastSeq = s.ledger.events.at(-1)?.seq ?? 0;
-    if ((s.ledger.checkpoints.at(-1)?.seq ?? 0) < lastSeq) {
+    if ((s.ledger.checkpoints.at(-1)?.seq ?? 0) < lastSeq && !this.recorded.has(sessionId)) {
       s.ledger.checkpoint(this.opts.signer, 'bundle.exported');
       this.save(s);
     }

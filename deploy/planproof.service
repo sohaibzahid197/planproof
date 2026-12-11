@@ -1,0 +1,24 @@
+[Unit]
+Description=Planproof (plan/approve/prove gateway)
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Restart=always
+RestartSec=5
+ExecStartPre=-/usr/bin/docker rm -f planproof
+ExecStart=/usr/bin/docker run --rm --name planproof \
+  -p 127.0.0.1:8787:8787 \
+  -v /var/lib/planproof:/data \
+  --env-file /etc/planproof/planproof.env \
+  --read-only --tmpfs /tmp:rw,noexec,nosuid,size=16m \
+  --cap-drop=ALL --security-opt=no-new-privileges \
+  --memory=512m --pids-limit=256 \
+  --log-driver=journald \
+  planproof:current
+ExecStop=/usr/bin/docker stop -t 10 planproof
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target

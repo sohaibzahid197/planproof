@@ -1,0 +1,7 @@
+# Allowlist: only what the server needs. Never .env, .planproof/, data/, evidence, tests or git history.
+*
+!package.json
+!package-lock.json
+!src/**
+!console/**
+!policies/**

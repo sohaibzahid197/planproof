@@ -8,7 +8,7 @@ import { Signer } from '../core/ledger.ts';
 import { loadPolicy } from '../core/policy.ts';
 import { ReviewerSessions } from './auth.ts';
 import { githubHeaders, type Config } from './config.ts';
-import { Engine, type SessionState, type UpstreamLike } from './engine.ts';
+import { Engine, type RecordedInfo, type SessionState, type UpstreamLike } from './engine.ts';
 import { PlanproofHttp } from './http.ts';
 import { McpGateway } from './mcp.ts';
 import { Store } from './store.ts';
@@ -106,6 +106,13 @@ export async function createApp(cfg: Config, overrides: AppOverrides = {}): Prom
     probeRetryMs: overrides.probeRetryMs,
   });
   engine.load(store.loadSessions<SessionState>());
+  for (const { k, v } of store.list('recorded:')) {
+    try {
+      engine.markRecorded(k.slice('recorded:'.length), JSON.parse(v) as RecordedInfo);
+    } catch {
+      // ignore malformed markers
+    }
+  }
 
   const url = new URL(cfg.publicOrigin);
   const allowedHosts = [url.host, `localhost:${cfg.port}`, `127.0.0.1:${cfg.port}`];
@@ -114,6 +121,9 @@ export async function createApp(cfg: Config, overrides: AppOverrides = {}): Prom
     engine,
     mcp,
     reviewers: cfg.reviewers,
+    viewers: cfg.viewers,
+    trustProxy: cfg.trustProxy,
+    production: cfg.production,
     reviewerSessions: new ReviewerSessions(store, cfg.reviewerSessionTtlMs, overrides.now ? () => overrides.now!().getTime() : Date.now),
     signer,
     publicOrigin: cfg.publicOrigin,

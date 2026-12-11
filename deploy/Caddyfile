@@ -1,0 +1,17 @@
+# Public HTTPS front door. Caddy obtains and renews the TLS certificate automatically.
+# PLANPROOF_HOST is set in /etc/default/caddy (e.g. 34-1-2-3.sslip.io).
+{$PLANPROOF_HOST} {
+	encode gzip
+	# Caddy >= 2.5 replaces any client-supplied X-Forwarded-For with the real client address.
+	reverse_proxy 127.0.0.1:8787
+	header {
+		-Server
+		Strict-Transport-Security "max-age=31536000"
+	}
+	log {
+		output stdout
+		format console
+	}
+}
+
+# Plain HTTP only redirects to HTTPS (Caddy default).

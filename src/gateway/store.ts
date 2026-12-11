@@ -49,6 +49,8 @@ export class Store implements SessionStore {
         expires_at INTEGER NOT NULL
       );
     `);
+    const rsCols = this.db.prepare('PRAGMA table_info(reviewer_sessions)').all() as { name: string }[];
+    if (!rsCols.some((c) => c.name === 'role')) this.db.exec("ALTER TABLE reviewer_sessions ADD COLUMN role TEXT NOT NULL DEFAULT 'reviewer'");
     // Older databases (before revisions): add the column if missing.
     const cols = this.db.prepare('PRAGMA table_info(sessions)').all() as { name: string }[];
     if (!cols.some((c) => c.name === 'rev')) this.db.exec('ALTER TABLE sessions ADD COLUMN rev INTEGER NOT NULL DEFAULT 0');
@@ -114,16 +116,16 @@ export class Store implements SessionStore {
 
   // ---------- reviewer sessions ----------
 
-  createReviewerSession(idHash: string, reviewer: string, csrf: string, expiresAt: number): void {
+  createReviewerSession(idHash: string, reviewer: string, csrf: string, expiresAt: number, role: 'reviewer' | 'viewer' = 'reviewer'): void {
     this.db.prepare('DELETE FROM reviewer_sessions WHERE expires_at < ?').run(Date.now());
-    this.db.prepare('INSERT INTO reviewer_sessions (id_hash, reviewer, csrf, expires_at) VALUES (?, ?, ?, ?)').run(idHash, reviewer, csrf, expiresAt);
+    this.db.prepare('INSERT INTO reviewer_sessions (id_hash, reviewer, csrf, expires_at, role) VALUES (?, ?, ?, ?, ?)').run(idHash, reviewer, csrf, expiresAt, role);
   }
 
-  getReviewerSession(idHash: string): { reviewer: string; csrf: string; expiresAt: number } | undefined {
-    const row = this.db.prepare('SELECT reviewer, csrf, expires_at FROM reviewer_sessions WHERE id_hash = ?').get(idHash) as
-      | { reviewer: string; csrf: string; expires_at: number }
+  getReviewerSession(idHash: string): { reviewer: string; csrf: string; expiresAt: number; role: 'reviewer' | 'viewer' } | undefined {
+    const row = this.db.prepare('SELECT reviewer, csrf, expires_at, role FROM reviewer_sessions WHERE id_hash = ?').get(idHash) as
+      | { reviewer: string; csrf: string; expires_at: number; role: string }
       | undefined;
-    return row ? { reviewer: row.reviewer, csrf: row.csrf, expiresAt: row.expires_at } : undefined;
+    return row ? { reviewer: row.reviewer, csrf: row.csrf, expiresAt: row.expires_at, role: row.role === 'viewer' ? 'viewer' : 'reviewer' } : undefined;
   }
 
   deleteReviewerSession(idHash: string): void {
@@ -135,6 +137,11 @@ export class Store implements SessionStore {
   get(k: string): string | undefined {
     const row = this.db.prepare('SELECT v FROM kv WHERE k = ?').get(k) as { v: string } | undefined;
     return row?.v;
+  }
+
+  /** All kv entries whose key starts with `prefix`. */
+  list(prefix: string): { k: string; v: string }[] {
+    return (this.db.prepare('SELECT k, v FROM kv').all() as { k: string; v: string }[]).filter((r) => r.k.startsWith(prefix));
   }
 
   set(k: string, v: string): void {

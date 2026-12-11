@@ -1,7 +1,7 @@
 // Configuration from environment variables, validated at startup.
 // Secrets stay in env; nothing here is ever logged or returned by the API.
 
-import { AGENT_PREFIX, KeyRing, REVIEWER_PREFIX } from './auth.ts';
+import { AGENT_PREFIX, KeyRing, REVIEWER_PREFIX, VIEWER_PREFIX } from './auth.ts';
 
 /** GitHub MCP tools Planproof exposes (read tools + write tools that the adapter understands). */
 export const GITHUB_READ_TOOLS = [
@@ -36,6 +36,10 @@ export interface Config {
   readTokenIsSeparate: boolean;
   agents: KeyRing;
   reviewers: KeyRing;
+  /** Read-only accounts (e.g. hackathon judges). Optional. */
+  viewers: KeyRing;
+  /** Trust X-Forwarded-For from a local reverse proxy (Caddy) for per-client rate limits. */
+  trustProxy: boolean;
   reviewerSessionTtlMs: number;
   approvalTtlMs: number;
   chaosEnabled: boolean;
@@ -68,12 +72,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 
   let agents: KeyRing;
   let reviewers: KeyRing;
+  let viewers: KeyRing;
   try {
     agents = new KeyRing(env.PLANPROOF_AGENT_KEYS, AGENT_PREFIX, 'PLANPROOF_AGENT_KEYS');
     reviewers = new KeyRing(env.PLANPROOF_REVIEWERS, REVIEWER_PREFIX, 'PLANPROOF_REVIEWERS');
+    viewers = new KeyRing(env.PLANPROOF_VIEWERS, VIEWER_PREFIX, 'PLANPROOF_VIEWERS');
   } catch (err) {
     throw new ConfigError((err as Error).message);
   }
+  const reviewerNames = new Set(reviewers.names());
+  for (const n of viewers.names()) if (reviewerNames.has(n)) errors.push(`PLANPROOF_VIEWERS: "${n}" is also a reviewer name; read-only and reviewer identities must be distinct.`);
   if (agents.size === 0) errors.push('PLANPROOF_AGENT_KEYS is required (run `npm run init-secrets`).');
   if (reviewers.size === 0) errors.push('PLANPROOF_REVIEWERS is required (run `npm run init-secrets`).');
 
@@ -81,7 +89,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (production && !signingKeyPem) errors.push('PLANPROOF_SIGNING_KEY is required in production (the published fingerprint must stay stable).');
 
   const chaosEnabled = env.CHAOS_ENABLED === '1';
-  if (production && chaosEnabled) warnings.push('CHAOS_ENABLED=1 in production: fault injection is reviewer-only and labelled, but should be off for the public demo.');
+  if (production && chaosEnabled) errors.push('CHAOS_ENABLED=1 is not allowed in production (fault injection is for local demos only).');
+  if (production) {
+    const origin = env.PLANPROOF_PUBLIC_ORIGIN ?? '';
+    if (!/^https:\/\/[^/]+$/.test(origin)) errors.push('PLANPROOF_PUBLIC_ORIGIN must be the https:// origin of the deployment (no path) in production.');
+    if (!read || read === write) errors.push('GITHUB_READ_PAT must be set and different from GITHUB_PAT in production (credential isolation).');
+  }
 
   if (errors.length) throw new ConfigError(errors.join('\n'));
 
@@ -102,6 +115,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     readTokenIsSeparate: !!read && read !== write,
     agents,
     reviewers,
+    viewers,
+    trustProxy: env.PLANPROOF_TRUST_PROXY === '1',
     reviewerSessionTtlMs: Number(env.PLANPROOF_REVIEWER_SESSION_TTL_MS ?? 8 * 3600_000),
     approvalTtlMs: Number(env.PLANPROOF_APPROVAL_TTL_MS ?? 30 * 60_000),
     chaosEnabled,

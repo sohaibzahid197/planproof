@@ -8,6 +8,9 @@ import type { Store } from './store.ts';
 
 export const AGENT_PREFIX = 'ppa_';
 export const REVIEWER_PREFIX = 'ppr_';
+/** Read-only judge/observer keys: can inspect everything, can never approve, apply or spend AI budget. */
+export const VIEWER_PREFIX = 'ppv_';
+export type Role = 'reviewer' | 'viewer';
 const MIN_SECRET_LEN = 36;
 
 function sha(s: string): Buffer {
@@ -42,6 +45,10 @@ export class KeyRing {
 
   get size(): number {
     return this.entries.length;
+  }
+
+  names(): string[] {
+    return this.entries.map((e) => e.name);
   }
 
   /** Name of the identity owning this key, or undefined. Constant-time comparison over all entries. */
@@ -82,15 +89,15 @@ export class ReviewerSessions {
     this.now = now;
   }
 
-  create(reviewer: string): { id: string; csrf: string; expiresAt: number } {
+  create(reviewer: string, role: Role = 'reviewer'): { id: string; csrf: string; expiresAt: number } {
     const id = randomBytes(32).toString('base64url');
     const csrf = randomBytes(24).toString('base64url');
     const expiresAt = this.now() + this.ttlMs;
-    this.store.createReviewerSession(sha(id).toString('hex'), reviewer, csrf, expiresAt);
+    this.store.createReviewerSession(sha(id).toString('hex'), reviewer, csrf, expiresAt, role);
     return { id, csrf, expiresAt };
   }
 
-  get(id: string | undefined): { reviewer: string; csrf: string } | undefined {
+  get(id: string | undefined): { reviewer: string; csrf: string; role: Role } | undefined {
     if (!id) return undefined;
     const row = this.store.getReviewerSession(sha(id).toString('hex'));
     if (!row) return undefined;
@@ -98,7 +105,7 @@ export class ReviewerSessions {
       this.store.deleteReviewerSession(sha(id).toString('hex'));
       return undefined;
     }
-    return { reviewer: row.reviewer, csrf: row.csrf };
+    return { reviewer: row.reviewer, csrf: row.csrf, role: row.role };
   }
 
   destroy(id: string | undefined): void {

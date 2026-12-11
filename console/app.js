@@ -114,6 +114,7 @@ async function api(method, path, body) {
 // ---------------------------------------------------------------- state & routing
 const state = {
   reviewer: null,
+  role: null, // 'reviewer' | 'viewer' (read-only judge account)
   key: null, // { fingerprint, publicKeyPem }
   selections: new Map(), // sessionId -> Set(stepIds)
   drift: new Map(), // sessionId -> last check-drift result
@@ -123,6 +124,8 @@ const state = {
   modalOpen: false,
 };
 let poller = null;
+/** True when this screen must not offer actions: read-only account, or a recorded (historical) demonstration. */
+const readOnly = (d) => state.role !== 'reviewer' || !!(d && d.recorded);
 let lastRenderKey = '';
 
 function stopPoll() {
@@ -155,7 +158,9 @@ async function route() {
   if (parts[0] === 'login') return renderLogin();
   if (!state.reviewer) {
     try {
-      state.reviewer = (await api('GET', '/api/me')).reviewer;
+      const me = await api('GET', '/api/me');
+      state.reviewer = me.reviewer;
+      state.role = me.role;
     } catch {
       return renderLogin();
     }
@@ -203,7 +208,8 @@ function shell(title, crumbs, content, active) {
         h(
           'div',
           { class: 'who' },
-          h('span', {}, 'Reviewer: ', h('strong', {}, state.reviewer || '—')),
+          state.role === 'viewer' ? h('span', { class: 'chip muted', title: 'Can inspect everything and verify proofs; cannot approve, reject or execute' }, 'Read-only judge account') : null,
+          h('span', {}, state.role === 'viewer' ? 'Signed in as ' : 'Reviewer: ', h('strong', {}, state.reviewer || '—')),
           h('button', { class: 'btn small ghost', onclick: logout }, 'Sign out'),
         ),
       ),
@@ -232,6 +238,7 @@ async function logout() {
   } catch {}
   sessionStorage.removeItem('pp_csrf');
   state.reviewer = null;
+  state.role = null;
   location.hash = '#/login';
 }
 
@@ -239,7 +246,7 @@ async function logout() {
 function renderLogin() {
   const err = h('div');
   const name = h('input', { class: 'input', id: 'rv-name', autocomplete: 'username', required: true, placeholder: 'reviewer name' });
-  const secret = h('input', { class: 'input', id: 'rv-secret', type: 'password', autocomplete: 'current-password', required: true, placeholder: 'ppr_…' });
+  const secret = h('input', { class: 'input', id: 'rv-secret', type: 'password', autocomplete: 'current-password', required: true, placeholder: 'ppr_… or ppv_…' });
   const submit = h('button', { class: 'btn primary', type: 'submit' }, 'Sign in');
   const form = h(
     'form',
@@ -253,6 +260,7 @@ function renderLogin() {
           const r = await api('POST', '/api/auth/login', { reviewer: name.value.trim(), secret: secret.value });
           sessionStorage.setItem('pp_csrf', r.csrfToken);
           state.reviewer = r.reviewer;
+          state.role = r.role;
           location.hash = '#/overview';
         } catch (x) {
           err.replaceChildren(h('div', { class: 'alert danger', role: 'alert' }, x.message));
@@ -265,9 +273,10 @@ function renderLogin() {
       'div',
       { class: 'card-b' },
       h('div', { class: 'brand' }, logo(), h('div', {}, h('div', { class: 'brand-name' }, 'Planproof'), h('div', { class: 'brand-tag' }, 'Human review console'))),
-      h('p', { class: 'sub', style: 'margin:0' }, 'Sign in with your reviewer credential. Agent credentials are rejected here: an AI agent can never approve its own plan.'),
+      h('p', { class: 'sub', style: 'margin:0' }, 'Planproof sits between an AI agent and GitHub. The agent can only propose changes; a human approves exactly which ones run; every result is checked against GitHub and sealed in a signed, independently verifiable proof.'),
+      h('p', { class: 'muted', style: 'margin:0;font-size:12.5px' }, 'Hackathon judges: use the read-only judge account from the submission (also in JUDGE_ACCESS.md in the repository). Agent credentials are rejected here: an AI agent can never approve its own plan.'),
       h('div', { class: 'field' }, h('label', { for: 'rv-name' }, 'Reviewer'), name),
-      h('div', { class: 'field' }, h('label', { for: 'rv-secret' }, 'Reviewer secret'), secret),
+      h('div', { class: 'field' }, h('label', { for: 'rv-secret' }, 'Secret'), secret),
       err,
       submit,
       h('div', { class: 'muted', style: 'font-size:12px' }, 'Sessions are HttpOnly + SameSite=Strict, CSRF-protected, and expire automatically.'),
@@ -331,7 +340,7 @@ async function renderOverview() {
                       h(
                         'tr',
                         { class: 'clickable', onclick: () => (location.hash = `#/sessions/${x.id}/review`), tabindex: 0, onkeydown: (e) => e.key === 'Enter' && (location.hash = `#/sessions/${x.id}/review`) },
-                        h('td', {}, h('div', {}, x.title), h('div', { class: 'mono muted' }, `${x.id.slice(0, 8)} · v${x.planVersion}`)),
+                        h('td', {}, h('div', {}, x.title, x.recorded ? h('span', { class: 'chip info', style: 'margin-left:8px', title: x.recorded.note }, 'Recorded demo · real GitHub') : null), h('div', { class: 'mono muted' }, `${x.id.slice(0, 8)} · v${x.planVersion}`)),
                         h('td', {}, x.agent || '—'),
                         h('td', {}, String(x.steps)),
                         h('td', {}, chip(x.status)),
@@ -494,6 +503,15 @@ async function renderSession(id, tab) {
         meta('Approved by', d.approval ? d.approval.approver : '—'),
         meta('Ledger', `${d.ledger.events} events · ${d.ledger.checkpoints.length} signed`),
       ),
+      d.recorded
+        ? h(
+            'div',
+            { class: 'alert info', role: 'note', style: 'margin-top:12px' },
+            h('strong', {}, 'Recorded demonstration (not live). '),
+            `${d.recorded.note} Recorded ${fmtTime(d.recorded.recordedAt)}. Everything shown is the stored, signed record of that run; GitHub IDs link to the real comments. It is read-only: it can never be approved or executed again.`,
+            d.recorded.evidence ? h('span', {}, ' Raw evidence: ', h('a', { href: d.recorded.evidence, target: '_blank', rel: 'noopener noreferrer' }, 'repository')) : null,
+          )
+        : null,
       h('nav', { class: 'tabs', 'aria-label': 'Plan sections' }, tabs.map(([t, l]) => h('a', { href: `#/sessions/${id}/${t}`, class: t === tab ? 'active' : '' }, l))),
       body,
     );
@@ -524,7 +542,7 @@ function selectionFor(d) {
 }
 
 function viewReview(d, reload) {
-  const reviewing = d.status === 'submitted';
+  const reviewing = d.status === 'submitted' && !readOnly(d);
   const sel = selectionFor(d);
   const preview = closurePreview(d.steps, [...sel]);
   const { dependents } = dependencyLinks(d.steps);
@@ -532,6 +550,7 @@ function viewReview(d, reload) {
   const staleIds = new Set([...(drift?.stale || []).map((x) => x.id), ...d.steps.filter((x) => x.state === 'stale').map((x) => x.id)]);
 
   const notices = [];
+  if (d.status === 'submitted' && readOnly(d)) notices.push(h('div', { class: 'alert info' }, 'Waiting for a reviewer decision. This account is read-only: only a reviewer can approve or reject.'));
   if (d.status === 'planning') notices.push(h('div', { class: 'alert info' }, 'The agent is still planning. Operations appear here live; you can approve once it submits the plan.'));
   if (d.status === 'changes_requested') notices.push(h('div', { class: 'alert info' }, `Sent back to the agent with feedback: “${d.feedback ?? ''}”. Waiting for a revised plan.`));
   if (d.status === 'rejected') notices.push(h('div', { class: 'alert warn' }, `This plan was rejected: “${d.feedback ?? ''}”. Nothing was executed.`));
@@ -935,7 +954,7 @@ function viewExecution(d, reload) {
     h(
       'div',
       { class: 'card' },
-      h('div', { class: 'card-h' }, h('h2', {}, 'Signed approval'), d.status === 'approved' ? applyBtn : chip(d.status)),
+      h('div', { class: 'card-h' }, h('h2', {}, 'Signed approval'), d.status === 'approved' && !readOnly(d) ? applyBtn : chip(d.status)),
       h(
         'div',
         { class: 'card-b kv' },
@@ -964,7 +983,7 @@ function viewExecution(d, reload) {
             { class: `pstep ${st.cls}` },
             h('div', { class: 'dot', 'aria-hidden': 'true' }, st.icon),
             h('div', {}, h('div', {}, h('span', { class: 'op-id' }, `${x.id} `), x.action), h('div', { class: 'muted', style: 'font-size:12.5px' }, st.label, x.error ? ` · ${x.error}` : '')),
-            ['needs attention', 'outcome unknown'].includes(x.displayStatus)
+            ['needs attention', 'outcome unknown'].includes(x.displayStatus) && !readOnly(d)
               ? h(
                   'button',
                   {
@@ -1066,7 +1085,7 @@ function viewVerification(d, reload) {
                       h('thead', {}, h('tr', {}, h('th', {}, 'Claim'), h('th', {}, 'Verdict'), h('th', {}, 'Evidence'))),
                       h('tbody', {}, r.verdicts.map((v) => h('tr', {}, h('td', {}, `“${v.claim.text}”`), h('td', {}, h('span', { class: `chip ${v.verdict === 'verified' ? 'success' : v.verdict === 'contradicted' ? 'danger' : 'muted'}` }, v.verdict)), h('td', { class: 'muted' }, v.explanation)))),
                     )
-                  : ran.length
+                  : ran.length && !readOnly(d)
                     ? h(
                         'button',
                         {

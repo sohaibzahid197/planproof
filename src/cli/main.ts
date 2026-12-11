@@ -7,11 +7,20 @@ import { createApp } from '../gateway/app.ts';
 import { AGENT_PREFIX, newSecret, REVIEWER_PREFIX } from '../gateway/auth.ts';
 import { ConfigError, loadConfig } from '../gateway/config.ts';
 import { Signer, verifyBundle, type ProofBundle } from '../core/ledger.ts';
+import { loadGcpSecrets } from '../gateway/secrets.ts';
+import { Store } from '../gateway/store.ts';
 
 const [cmd, ...rest] = process.argv.slice(2);
 
 async function serve() {
   let cfg;
+  try {
+    const loaded = await loadGcpSecrets(process.env);
+    if (loaded.length) console.log(JSON.stringify({ msg: 'secrets loaded from Secret Manager', names: loaded }));
+  } catch (err) {
+    console.error(`Secret loading error: ${(err as Error).message}`);
+    process.exit(2);
+  }
   try {
     cfg = loadConfig();
   } catch (err) {
@@ -34,12 +43,18 @@ async function serve() {
       console: `${cfg.publicOrigin}/`,
     }),
   );
-  const stop = async () => {
+  let stopping = false;
+  const stop = async (signal: string) => {
+    if (stopping) return;
+    stopping = true;
+    console.log(JSON.stringify({ msg: 'shutting down', signal }));
+    // Hard deadline: never hang a restart. State is already durable (every change is committed before it is acknowledged).
+    setTimeout(() => process.exit(0), 8000).unref();
     await app.close();
     process.exit(0);
   };
-  process.on('SIGINT', stop);
-  process.on('SIGTERM', stop);
+  process.on('SIGINT', () => void stop('SIGINT'));
+  process.on('SIGTERM', () => void stop('SIGTERM'));
 }
 
 function verify() {
@@ -106,7 +121,52 @@ function initSecrets() {
   console.log('Wrote .planproof/claude-mcp.json (agent credentials for Claude Code; git-ignored). Secrets were not printed.');
 }
 
+/**
+ * Copy one real, finished session into this server's database as a READ-ONLY recorded demonstration.
+ * usage: planproof import-recorded <source.db> <sessionId> --recorded-at <iso> --note <text> [--evidence <path-or-url>]
+ */
+function importRecorded() {
+  const [src, id] = rest;
+  const opt = (name: string) => {
+    const i = rest.indexOf(name);
+    return i >= 0 ? rest[i + 1] : undefined;
+  };
+  const recordedAt = opt('--recorded-at');
+  const note = opt('--note');
+  if (!src || !id || !recordedAt || !note) {
+    console.error('usage: planproof import-recorded <source.db> <sessionId> --recorded-at <iso> --note <text> [--evidence <path-or-url>]');
+    process.exit(2);
+  }
+  const target = process.env.PLANPROOF_DB ?? 'data/planproof.db';
+  const from = new Store(src);
+  const session = from.loadSession<{ rev?: number; ledger?: { events: { seq: number }[]; checkpoints: { seq: number }[] }; status?: string }>(id);
+  from.close();
+  if (!session) {
+    console.error(`Session ${id} not found in ${src}`);
+    process.exit(1);
+  }
+  const lastSeq = session.ledger?.events.at(-1)?.seq ?? 0;
+  const signedThrough = session.ledger?.checkpoints.at(-1)?.seq ?? 0;
+  if (signedThrough < lastSeq) {
+    console.error(`Refusing: the ledger is signed through event ${signedThrough} of ${lastSeq}. Export a proof bundle on the source server first so every event is signed.`);
+    process.exit(1);
+  }
+  const to = new Store(target);
+  if (to.loadSession(id)) {
+    console.log(`Session ${id} already present in ${target}; marker refreshed.`);
+  } else {
+    to.saveSession(id, { ...session, rev: undefined }, 0);
+    console.log(`Imported session ${id} (${lastSeq} events, signed through ${signedThrough}) into ${target}.`);
+  }
+  to.set(`recorded:${id}`, JSON.stringify({ recordedAt, note, evidence: opt('--evidence') }));
+  to.close();
+  console.log('Marked as a READ-ONLY recorded demonstration.');
+}
+
 switch (cmd) {
+  case 'import-recorded':
+    importRecorded();
+    break;
   case 'serve':
     await serve();
     break;
@@ -117,6 +177,6 @@ switch (cmd) {
     initSecrets();
     break;
   default:
-    console.log('usage: planproof <serve|verify|init-secrets>');
+    console.log('usage: planproof <serve|verify|init-secrets|import-recorded>');
     process.exit(cmd ? 2 : 0);
 }

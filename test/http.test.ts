@@ -50,6 +50,7 @@ interface Ctx {
   agentKey: string;
   agentKey2: string;
   reviewerKey: string;
+  viewerKey: string;
   clock: { t: number };
   logs: string[];
   responses: string[];
@@ -61,10 +62,11 @@ afterEach(async () => {
   current = undefined;
 });
 
-async function start(opts: { db?: string; signingKeyPem?: string; gh?: FakeGitHub; write?: UpstreamLike; sessionTtlMs?: number } = {}): Promise<Ctx> {
+async function start(opts: { db?: string; signingKeyPem?: string; gh?: FakeGitHub; write?: UpstreamLike; sessionTtlMs?: number; env?: Record<string, string> } = {}): Promise<Ctx> {
   const agentKey = newSecret('ppa_');
   const agentKey2 = newSecret('ppa_');
   const reviewerKey = newSecret('ppr_');
+  const viewerKey = newSecret('ppv_');
   const db = opts.db ?? join(mkdtempSync(join(tmpdir(), 'pp-')), 'test.db');
   const cfg = loadConfig({
     GITHUB_PAT: FAKE_WRITE_PAT,
@@ -72,11 +74,13 @@ async function start(opts: { db?: string; signingKeyPem?: string; gh?: FakeGitHu
     PLANPROOF_ALLOWED_REPOS: 'o/r',
     PLANPROOF_AGENT_KEYS: `claude:${agentKey},other:${agentKey2}`,
     PLANPROOF_REVIEWERS: `sohaib:${reviewerKey}`,
+    PLANPROOF_VIEWERS: `judge:${viewerKey}`,
     PLANPROOF_DB: db,
     PLANPROOF_SIGNING_KEY: opts.signingKeyPem,
     PLANPROOF_REVIEWER_SESSION_TTL_MS: String(opts.sessionTtlMs ?? 3600_000),
     CHAOS_ENABLED: '1',
     PORT: '0',
+    ...opts.env,
   } as NodeJS.ProcessEnv);
   const gh = opts.gh ?? new FakeGitHub();
   const readView = new ReadOnlyView(gh);
@@ -93,7 +97,7 @@ async function start(opts: { db?: string; signingKeyPem?: string; gh?: FakeGitHu
   const base = `http://127.0.0.1:${port}`;
   // allow the random port through DNS-rebinding protection
   (app.mcp as unknown as { allowedHosts: string[] }).allowedHosts.push(`127.0.0.1:${port}`);
-  current = { app, base, gh, readView, agentKey, agentKey2, reviewerKey, clock, logs, responses: [] };
+  current = { app, base, gh, readView, agentKey, agentKey2, reviewerKey, viewerKey, clock, logs, responses: [] };
   return current;
 }
 
@@ -551,7 +555,7 @@ describe('AI helpers are advisory; verdicts stay deterministic', () => {
     });
     const port = await app.http.listen(0, '127.0.0.1');
     (app.mcp as unknown as { allowedHosts: string[] }).allowedHosts.push(`127.0.0.1:${port}`);
-    const ctx: Ctx = { app, base: `http://127.0.0.1:${port}`, gh, readView: new ReadOnlyView(gh), agentKey, agentKey2: agentKey, reviewerKey, clock: { t: Date.now() }, logs: [], responses: [] };
+    const ctx: Ctx = { app, base: `http://127.0.0.1:${port}`, gh, readView: new ReadOnlyView(gh), agentKey, agentKey2: agentKey, reviewerKey, viewerKey: "", clock: { t: Date.now() }, logs: [], responses: [] };
     current = ctx;
     const a = await agent(ctx);
     await a.call('issue_read', { ...R, method: 'get', issue_number: 1 });
@@ -572,5 +576,106 @@ describe('AI helpers are advisory; verdicts stay deterministic', () => {
     expect(v.find((x) => x.claim.text === 'Closed 2 issues')!.verdict).toBe('contradicted'); // close was rejected
     expect(v.find((x) => x.claim.text === 'commented on #1')!.verdict).toBe('verified');
     expect((await api(ctx, 'POST', `/api/sessions/${sid}/explain`, { key: agentKey, body: {} })).status).toBe(403);
+  });
+});
+
+// ---------------------------------------------------------------- Phase 4: public deployment
+describe('Public deployment: read-only judge accounts', () => {
+  const ACTIONS = ['approve', 'reject', 'reject-plan', 'apply', 'check-drift', 'explain', 'audit', 'chaos', 'retry/s1'];
+
+  it('a viewer can inspect everything and download/verify the proof, but every state-changing action is refused', async () => {
+    const ctx = await start();
+    const { sid, hash } = await stagedPlan(ctx);
+    for (const path of ['/api/me', '/api/overview', '/api/activity', '/api/sessions', `/api/sessions/${sid}`, `/api/sessions/${sid}/status`]) {
+      expect((await api(ctx, 'GET', path, { key: ctx.viewerKey })).status, path).toBe(200);
+    }
+    expect((await api(ctx, 'GET', '/api/me', { key: ctx.viewerKey })).json).toEqual({ reviewer: 'judge', role: 'viewer' });
+    for (const a of ACTIONS) {
+      const r = await api(ctx, 'POST', `/api/sessions/${sid}/${a}`, { key: ctx.viewerKey, body: { stepIds: ['s1'], expectedPlanHash: hash, confirmCritical: ['s1'], feedback: 'x', reason: 'x' } });
+      expect(r.status, a).toBe(403);
+      expect(r.json.error).toMatch(/read-only/);
+    }
+    // the same through a browser-style cookie session with a valid CSRF token
+    const login = await api(ctx, 'POST', '/api/auth/login', { body: { reviewer: 'judge', secret: ctx.viewerKey } });
+    expect(login.status).toBe(200);
+    expect(login.json.role).toBe('viewer');
+    const cookie = String(login.headers.get('set-cookie')).split(';')[0]!;
+    const r = await api(ctx, 'POST', `/api/sessions/${sid}/approve`, { headers: { cookie, 'x-csrf-token': login.json.csrfToken }, body: { stepIds: ['s1'], expectedPlanHash: hash } });
+    expect(r.status).toBe(403);
+    expect((await api(ctx, 'GET', `/api/sessions/${sid}`, { headers: { cookie } })).json.status).toBe('submitted');
+    expect(writes(ctx)).toHaveLength(0);
+    // a viewer may sign out
+    expect((await api(ctx, 'POST', '/api/auth/logout', { headers: { cookie, 'x-csrf-token': login.json.csrfToken }, body: {} })).status).toBe(200);
+  });
+
+  it('identities cannot be mixed: viewer key on MCP, agent key at login, viewer secret under a reviewer name', async () => {
+    const ctx = await start();
+    const mcp = await fetch(`${ctx.base}/mcp`, { method: 'POST', headers: { authorization: `Bearer ${ctx.viewerKey}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: {} }) });
+    expect(mcp.status).toBe(401);
+    expect((await api(ctx, 'POST', '/api/auth/login', { body: { reviewer: 'claude', secret: ctx.agentKey } })).status).toBe(401);
+    expect((await api(ctx, 'POST', '/api/auth/login', { body: { reviewer: 'sohaib', secret: ctx.viewerKey } })).status).toBe(401);
+    expect((await api(ctx, 'GET', '/api/me', { key: ctx.agentKey })).status).toBe(403);
+    expect((await api(ctx, 'GET', '/api/me', { key: 'ppv_' + 'z'.repeat(40) })).status).toBe(401);
+  });
+});
+
+describe('Public deployment: recorded demonstrations are immutable', () => {
+  it('a recorded real session survives restart read-only: no approve/apply/retry/drift, proof still verifies, nothing re-executes', async () => {
+    const db = join(mkdtempSync(join(tmpdir(), 'pp-')), 'recorded.db');
+    const pem = new Signer().privateKeyPem();
+    const gh = new FakeGitHub();
+    let ctx = await start({ db, signingKeyPem: pem, gh });
+    const p = await stagedPlan(ctx);
+    await api(ctx, 'POST', `/api/sessions/${p.sid}/approve`, { key: ctx.reviewerKey, body: { stepIds: ['s1'], expectedPlanHash: p.hash } });
+    expect((await api(ctx, 'POST', `/api/sessions/${p.sid}/apply`, { key: ctx.reviewerKey, body: {} })).json.status).toBe('applied');
+    await api(ctx, 'GET', `/api/sessions/${p.sid}/bundle`, { key: ctx.reviewerKey }); // signs the tail
+    ctx.app.store.set(`recorded:${p.sid}`, JSON.stringify({ recordedAt: '2026-12-11T18:19:17Z', note: 'Real run.' }));
+    const writesBefore = writes(ctx).length;
+    await ctx.app.close();
+    current = undefined;
+
+    ctx = await start({ db, signingKeyPem: pem, gh });
+    const before = ctx.app.store.loadSession<{ rev: number }>(p.sid)!.rev;
+    for (const a of ['approve', 'apply', 'retry/s1', 'check-drift', 'reject-plan', 'reject', 'chaos']) {
+      const r = await api(ctx, 'POST', `/api/sessions/${p.sid}/${a}`, { key: ctx.reviewerKey, body: { stepIds: ['s1'], expectedPlanHash: p.hash, reason: 'x', feedback: 'x' } });
+      expect(r.status, a).toBe(409);
+      expect(r.json.error).toMatch(/Recorded demonstration is read-only/);
+    }
+    await expect(ctx.app.engine.checkDrift(p.sid)).rejects.toThrow(/read-only/); // engine-level guard: any save is refused
+    const detail = await api(ctx, 'GET', `/api/sessions/${p.sid}`, { key: ctx.viewerKey });
+    expect(detail.json.recorded).toMatchObject({ note: 'Real run.' });
+    const bundle = (await api(ctx, 'GET', `/api/sessions/${p.sid}/bundle`, { key: ctx.viewerKey })).json as ProofBundle;
+    const key = await api(ctx, 'GET', '/.well-known/planproof-key.json');
+    expect(verifyBundle(bundle, { expectedFingerprint: key.json.fingerprint })).toMatchObject({ ok: true, pinned: true, unsignedTail: 0 });
+    expect(ctx.app.store.loadSession<{ rev: number }>(p.sid)!.rev).toBe(before);
+    expect(writes(ctx)).toHaveLength(writesBefore);
+  });
+});
+
+describe('Public deployment: abuse controls and headers', () => {
+  it('public proof verification is rate limited per client', async () => {
+    const ctx = await start();
+    const codes: number[] = [];
+    for (let i = 0; i < 32; i++) codes.push((await api(ctx, 'POST', '/api/verify', { body: { bundle: { nope: true } } })).status);
+    expect(codes.slice(0, 30).every((c) => c !== 429)).toBe(true);
+    expect(codes.at(-1)).toBe(429);
+  });
+
+  it('behind the local proxy, limits are per real client (last X-Forwarded-For entry), not per proxy', async () => {
+    const ctx = await start({ env: { PLANPROOF_TRUST_PROXY: '1' } });
+    for (let i = 0; i < 31; i++) await api(ctx, 'POST', '/api/verify', { headers: { 'x-forwarded-for': 'spoofed, 203.0.113.7' }, body: { bundle: {} } });
+    expect((await api(ctx, 'POST', '/api/verify', { headers: { 'x-forwarded-for': '203.0.113.7' }, body: { bundle: {} } })).status).toBe(429);
+    expect((await api(ctx, 'POST', '/api/verify', { headers: { 'x-forwarded-for': '203.0.113.8' }, body: { bundle: {} } })).status).not.toBe(429);
+  });
+
+  it('every response carries strict security headers', async () => {
+    const ctx = await start();
+    for (const path of ['/', '/healthz', '/api/me']) {
+      const r = await fetch(ctx.base + path);
+      expect(r.headers.get('strict-transport-security'), path).toMatch(/max-age=\d+/);
+      expect(r.headers.get('content-security-policy'), path).toContain("object-src 'none'");
+      expect(r.headers.get('x-frame-options'), path).toBe('DENY');
+      expect(r.headers.get('cross-origin-opener-policy'), path).toBe('same-origin');
+    }
   });
 });
