@@ -33,6 +33,15 @@ describe('console: in-browser proof verification', () => {
     expect(r).toMatchObject({ ok: true, pinned: true, unsignedTail: 0, keyFingerprint: signer.fingerprint() });
   });
 
+  it('rejects a proof whose last events are not covered by a signature (unsigned tail)', async () => {
+    const { bundle, signer } = await realBundle();
+    const t = structuredClone(bundle);
+    t.checkpoints = t.checkpoints.slice(0, 1);
+    const r = await lib.verifyBundleInBrowser(t, signer.fingerprint());
+    expect(r.ok).toBe(false);
+    expect(r.error).toMatch(/not covered by any signature/);
+  });
+
   it('rejects a tampered event, a forged signature, and the wrong key', async () => {
     const { bundle, signer } = await realBundle();
     const t1 = structuredClone(bundle);

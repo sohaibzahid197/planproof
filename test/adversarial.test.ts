@@ -12,7 +12,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { GitHubAdapter } from '../src/adapters/github.ts';
 import { auditClaims } from '../src/core/claims.ts';
-import { Ledger, Signer, verifyBundle } from '../src/core/ledger.ts';
+import { Ledger, Signer, signedOutcome, verifyBundle } from '../src/core/ledger.ts';
 import { loadPolicy } from '../src/core/policy.ts';
 import type { Classification, PlanStep } from '../src/core/types.ts';
 import { Engine } from '../src/gateway/engine.ts';
@@ -591,3 +591,110 @@ describe('K. Follow-up attacks on the fixes', () => {
     expect(ctx.gh.labels.has('bug')).toBe(true);
   });
 });
+
+describe('L. Final-audit regressions: retry and proof hardening', () => {
+  async function approvedComment(ctx = setup()) {
+    await ctx.engine.handleCall(ctx.sid, 'add_issue_comment', { ...R, issue_number: 1, body: 'k' });
+    ctx.engine.submitPlan(ctx.engine.getSession(ctx.sid), 'x');
+    await ctx.engine.approve(ctx.sid, ['s1']);
+    return ctx;
+  }
+  async function droppedComment(ctx = setup()) {
+    await ctx.engine.handleCall(ctx.sid, 'add_issue_comment', { ...R, issue_number: 1, body: 'k' });
+    ctx.engine.submitPlan(ctx.engine.getSession(ctx.sid), 'x');
+    await ctx.engine.approve(ctx.sid, ['s1']);
+    ctx.engine.setChaos(ctx.sid, 's1');
+    await ctx.engine.apply(ctx.sid); // write silently dropped -> verification failed -> retry is offered
+    expect(ctx.engine.getSession(ctx.sid).step('s1').verification?.status).toBe('failed');
+    return ctx;
+  }
+  const comments = (ctx: ReturnType<typeof setup>) => ctx.gh.issues.get(1)!.comments.filter((c) => c.body === 'k').length;
+
+  it('L-01 (C2) retry after the approval expired is refused; nothing is sent', async () => {
+    const clock = { t: Date.parse('2026-12-12T00:00:00Z') };
+    const ctx = await droppedComment(setup({ clock }));
+    clock.t += 31 * 60_000; // default approval lifetime is 30 minutes
+    const before = ctx.writes().length;
+    await expect(ctx.engine.retryStep(ctx.sid, 's1')).rejects.toThrow(/expired/);
+    expect(ctx.writes().length).toBe(before);
+    expect(comments(ctx)).toBe(0);
+  });
+
+  it('L-02 (C2) tampered stored call arguments are refused; the other repository is never touched', async () => {
+    const ctx = await droppedComment();
+    ctx.engine.getSession(ctx.sid).step('s1').resolvedArgs = { owner: 'evil', repo: 'elsewhere', issue_number: 1, body: 'k' };
+    const before = ctx.writes().length;
+    await expect(ctx.engine.retryStep(ctx.sid, 's1')).rejects.toThrow(/do not match the approved plan/);
+    expect(ctx.writes().length).toBe(before);
+  });
+
+  it('L-03 (C2) retry is refused when the target changed since approval (just-in-time drift check)', async () => {
+    const ctx = await droppedComment();
+    const issue = ctx.gh.issues.get(1)!;
+    issue.title = 'changed by someone else';
+    issue.updated += 1000;
+    const before = ctx.writes().length;
+    await expect(ctx.engine.retryStep(ctx.sid, 's1')).rejects.toThrow(/changed since the approval/);
+    expect(ctx.writes().length).toBe(before);
+    expect(comments(ctx)).toBe(0);
+  });
+
+  it('L-04 (C2) without outside changes, retry still works and verifies (no regression)', async () => {
+    const ctx = await droppedComment();
+    const r = await ctx.engine.retryStep(ctx.sid, 's1');
+    expect(r.verification?.status).toBe('verified');
+    expect(comments(ctx)).toBe(1);
+  });
+
+  it('L-05 (C3) an unverifiable write whose outcome is unknown is never re-sent (no duplicate)', async () => {
+    class NoContract extends GitHubAdapter {
+      override contract() {
+        return null;
+      }
+    }
+    const gh = new FakeGitHub();
+    const realCall = gh.call.bind(gh);
+    let timeoutAfterWrite = false;
+    gh.call = async (name, args) => {
+      const r = await realCall(name, args);
+      if (timeoutAfterWrite && name === 'add_issue_comment') throw new Error('timeout (the write did land)');
+      return r;
+    };
+    const engine = new Engine({ upstreams: [gh], adapters: new Map([['github', new NoContract()]]), rules, allowlist: ['o/r'], signer: new Signer(), probeRetryMs: 1 });
+    const sid = engine.createSession('c3').state.id;
+    await engine.handleCall(sid, 'add_issue_comment', { ...R, issue_number: 1, body: 'k' });
+    engine.submitPlan(engine.getSession(sid), 'x');
+    await engine.approve(sid, ['s1']);
+    timeoutAfterWrite = true;
+    await engine.apply(sid);
+    expect(engine.getSession(sid).step('s1').state).toBe('outcome_unknown');
+    await expect(engine.retryStep(sid, 's1')).rejects.toThrow(/duplicate/);
+    expect(gh.issues.get(1)!.comments.filter((c) => c.body === 'k')).toHaveLength(1);
+  });
+
+  it('L-06 (C1) a proof with an unsigned tail is rejected (dropped checkpoint + appended event)', async () => {
+    const ctx = await approvedComment();
+    await ctx.engine.apply(ctx.sid);
+    const b = structuredClone(ctx.engine.bundle(ctx.sid));
+    b.checkpoints = b.checkpoints.slice(0, 1); // keep only the first signature
+    const r = verifyBundle(b, { expectedFingerprint: ctx.signer.fingerprint() });
+    expect(r.ok).toBe(false);
+    expect(!r.ok && r.error).toMatch(/not covered by any signature/);
+  });
+
+  it('L-07 (C1) the displayed outcome comes from signed events only; editing the unsigned summary changes nothing', async () => {
+    const ctx = setup();
+    await ctx.engine.handleCall(ctx.sid, 'add_issue_comment', { ...R, issue_number: 1, body: 'k' });
+    await ctx.engine.handleCall(ctx.sid, 'issue_write', { ...R, method: 'update', issue_number: 2, state: 'closed' });
+    ctx.engine.submitPlan(ctx.engine.getSession(ctx.sid), 'x');
+    await ctx.engine.approve(ctx.sid, ['s1']);
+    await ctx.engine.apply(ctx.sid);
+    const b = structuredClone(ctx.engine.bundle(ctx.sid)) as any;
+    b.summary.steps = b.summary.steps.map((x: any) => ({ ...x, state: 'applied', verification: 'verified' }));
+    expect(verifyBundle(b, { expectedFingerprint: ctx.signer.fingerprint() }).ok).toBe(true); // summary is not signed...
+    const out = signedOutcome(b.events); // ...so nothing trusted is read from it
+    expect(out.steps.find((x) => x.id === 's2')).toMatchObject({ approved: false, result: 'not run', verification: null });
+    expect(out.steps.find((x) => x.id === 's1')).toMatchObject({ approved: true, result: 'ok', verification: 'verified' });
+  });
+});
+

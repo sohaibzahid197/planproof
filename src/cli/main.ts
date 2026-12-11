@@ -6,7 +6,7 @@ import { createAi } from '../gateway/ai.ts';
 import { createApp } from '../gateway/app.ts';
 import { AGENT_PREFIX, newSecret, REVIEWER_PREFIX } from '../gateway/auth.ts';
 import { ConfigError, loadConfig } from '../gateway/config.ts';
-import { Signer, verifyBundle, type ProofBundle } from '../core/ledger.ts';
+import { Signer, signedOutcome, verifyBundle, type ProofBundle } from '../core/ledger.ts';
 import { loadGcpSecrets } from '../gateway/secrets.ts';
 import { Store } from '../gateway/store.ts';
 
@@ -84,13 +84,16 @@ function verify() {
     process.exit(1);
   }
   console.log(`✓ hash chain intact (${r.events} events)`);
-  console.log(`✓ ${r.checkpoints} signed checkpoint(s), signed through event ${r.signedThrough}${r.unsignedTail ? ` — ${r.unsignedTail} UNSIGNED trailing event(s)` : ''}`);
+  console.log(`✓ ${r.checkpoints} signed checkpoint(s); every event is covered by a signature`);
   console.log(`  signing key fingerprint: ${r.keyFingerprint}`);
   console.log(r.pinned ? '✓ signer matches the pinned key' : '! UNPINNED: proves internal consistency only. Re-run with --fingerprint <published fingerprint>.');
-  const summary = bundle.summary as { title?: string; status?: string; steps?: { id: string; action: string; state: string; verification: string | null }[] };
-  if (summary?.steps) {
-    console.log(`\n${summary.title ?? ''} — status: ${summary.status}`);
-    for (const s of summary.steps) console.log(`  ${s.id.padEnd(4)} ${s.state.padEnd(16)} ${String(s.verification ?? '-').padEnd(13)} ${s.action}`);
+  // Show only what the SIGNED events say. The bundle's `summary` field is a convenience copy that no
+  // signature covers, so it is never displayed here.
+  const out = signedOutcome(bundle.events);
+  console.log(`\n${out.title} — status: ${out.status}   (from the signed events)`);
+  for (const s of out.steps) {
+    const decision = s.approved ? 'approved' : 'not approved';
+    console.log(`  ${s.id.padEnd(4)} ${decision.padEnd(13)} ran: ${s.result.padEnd(8)} verified: ${String(s.verification ?? '-').padEnd(13)} ${s.tool}${s.risk ? ` (${s.risk})` : ''}`);
   }
 }
 

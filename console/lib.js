@@ -51,7 +51,8 @@ const ZERO = '0'.repeat(64);
 export async function verifyBundleInBrowser(bundle, expectedFingerprint) {
   try {
     if (!bundle || bundle.format !== 'planproof-bundle/1') return { ok: false, error: `unknown bundle format ${bundle && bundle.format}` };
-    const events = bundle.events || [];
+    const events = bundle.events;
+    if (!Array.isArray(events) || !Array.isArray(bundle.checkpoints)) return { ok: false, error: 'malformed bundle (events/checkpoints must be arrays)' };
     if (events.length === 0) return { ok: false, error: 'bundle has no events' };
     let prev = ZERO;
     for (let i = 0; i < events.length; i++) {
@@ -84,6 +85,9 @@ export async function verifyBundleInBrowser(bundle, expectedFingerprint) {
       const ok = await crypto.subtle.verify({ name: 'Ed25519' }, key, b64ToBytes(cp.signature), enc.encode(`${cp.seq}:${cp.hash}`));
       if (!ok) return { ok: false, error: `invalid signature on checkpoint "${cp.label}"`, seq: cp.seq };
       signedThrough = Math.max(signedThrough, cp.seq);
+    }
+    if (signedThrough < events.length) {
+      return { ok: false, error: `${events.length - signedThrough} event(s) after the last signed checkpoint are not covered by any signature`, seq: signedThrough + 1 };
     }
     return { ok: true, events: events.length, checkpoints: bundle.checkpoints.length, keyFingerprint: fp, pinned, signedThrough, unsignedTail: events.length - signedThrough };
   } catch (err) {

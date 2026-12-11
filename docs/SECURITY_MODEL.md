@@ -51,16 +51,17 @@ Any mismatch means it refuses and writes an `apply.refused` ledger event.
 - production requires a fixed signing key
 - warns loudly when no separate read token is set
 
-## Execution guarantees (each has an automated test)
+## Execution guarantees (each has an automated test against a simulated GitHub; real-GitHub evidence covers comments, a stale-plan block and a withheld critical step)
 
 | Guarantee | Mechanism |
 |---|---|
 | Nothing executes without human approval | Writes are staged; only the executor writes, and only from a valid token |
-| The world didn't change since approval | Canonical snapshot at approval, mandatory drift check at apply, just-in-time re-check per step |
+| The world didn't change since approval | Canonical snapshot at approval; mandatory drift check at apply; just-in-time re-check before each step and before any retry |
 | No false success | Contract read-back: by GitHub id for comments, explicit not-found for deletes, full content for files. The status reflects verification |
-| No duplicates | `outcome_unknown` triggers a probe first; retry only when the effect is proven absent; cross-process lease lock |
+| No duplicates | `outcome_unknown` triggers a probe first. Retry re-sends only when the effect is proven absent; an unverifiable write with an unknown outcome is never re-sent. Cross-process lease lock |
+| Retries are as strict as apply | A retry re-validates the signed approval (signature, plan hash, expiry, repositories, allowlist), re-derives the call from the signed plan instead of trusting stored arguments, and runs the just-in-time drift check |
 | Restart-safe | Compare-and-swap revisions; persisted key; a session left in `applying` becomes `outcome_unknown` and is never re-sent |
-| Tamper-evident record | Per-session hash chain; Ed25519 checkpoints at approve, apply, audit and export; the verifier pins the published fingerprint |
+| Tamper-evident record | Per-session hash chain; Ed25519 checkpoints at approve, apply, audit and export. The verifier pins the published fingerprint, rejects any event not covered by a signature, and shows only signed content |
 
 ## HTTP hardening
 

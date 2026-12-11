@@ -35,7 +35,7 @@ Today's guardrails fall short in two ways:
 |---|---|---|
 | Human decisions per task | One per write | One plan review, plus a confirmation per critical step |
 | Context at decision time | One call at a time | Whole plan, dependencies, before/after, risk, plain-language summary |
-| World changed while you decided? | Not detected | Re-checked at approval, at apply, and before every write |
+| World changed while you decided? | Not detected | Snapshotted at approval; re-checked at apply, before every write, and before any retry |
 | Agent says "done" but it isn't | Not detected | Read-back verification, plus a claim audit of the agent's report |
 | Record of consent | None | Signed approval naming the reviewer, verifiable offline |
 
@@ -52,7 +52,7 @@ Today's guardrails fall short in two ways:
   - Only the approved comments ran, and #5 is still open on GitHub.
 - **Final acceptance test (console in Chrome, real Claude, real GitHub):** [`scripts/acceptance.ts`](scripts/acceptance.ts). Results are in the report and screenshots below.
 - **Tests:**
-  - **152** automated tests, including 44 adversarial, real-HTTP and official-MCP-client tests, cross-process durability, and regressions from real GitHub responses
+  - **160** automated tests, including 51 adversarial, real-HTTP and official-MCP-client tests, cross-process durability, and regressions from real GitHub responses
   - **21** real-browser console checks (Chrome)
   - an **independent security audit** with all 20 findings fixed ([SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md))
 
@@ -127,7 +127,7 @@ node --env-file=.env scripts/live-github-test.ts
 node --env-file=.env scripts/acceptance.ts
 ```
 
-- `npm test`: 152 unit, adversarial, HTTP/MCP, durability and production-config tests.
+- `npm test`: 160 unit, adversarial, HTTP/MCP, durability and production-config tests.
 - `production-smoke.ts`, `judge-walkthrough.ts`, `tunnel-security-test.ts`: checks against the public deployment ([report](docs/PRODUCTION_TEST_REPORT.md)).
 - `a11y-scan.ts`: axe-core accessibility scan (WCAG 2.2 AA) of every screen, desktop and mobile. 0 violations.
 - `console.e2e.ts`: real Chrome, simulated GitHub (labelled as such).

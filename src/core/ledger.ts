@@ -161,6 +161,7 @@ export interface VerifyOptions {
 export function verifyBundle(bundle: ProofBundle, opts: VerifyOptions = {}): BundleCheck {
   if (bundle.format !== 'planproof-bundle/1') return { ok: false, error: `unknown format ${String(bundle.format)}` };
   const events = bundle.events;
+  if (!Array.isArray(events) || !Array.isArray(bundle.checkpoints)) return { ok: false, error: 'malformed bundle (events/checkpoints must be arrays)' };
   if (events.length === 0) return { ok: false, error: 'bundle has no events' };
   // Each session has its own chain, starting from the zero hash at seq 1.
   let prev = ZERO_HASH;
@@ -199,6 +200,11 @@ export function verifyBundle(bundle: ProofBundle, opts: VerifyOptions = {}): Bun
     if (!okSig) return { ok: false, error: `bad signature on checkpoint ${cp.label}`, seq: cp.seq };
     signedThrough = Math.max(signedThrough, cp.seq);
   }
+  // Every event must be covered by a signature. Exports always sign through the last event, so an unsigned
+  // tail means events were added (or rewritten after a dropped checkpoint) by someone without the key.
+  if (signedThrough < events.length) {
+    return { ok: false, error: `${events.length - signedThrough} event(s) after the last signed checkpoint are not covered by any signature`, seq: signedThrough + 1 };
+  }
   return {
     ok: true,
     events: events.length,
@@ -208,4 +214,36 @@ export function verifyBundle(bundle: ProofBundle, opts: VerifyOptions = {}): Bun
     signedThrough,
     unsignedTail: events.length - signedThrough,
   };
+}
+
+/** One step's outcome, reconstructed ONLY from signed ledger events (never from the bundle's unsigned `summary`). */
+export interface SignedStepOutcome {
+  id: string;
+  tool: string;
+  risk: string | null;
+  approved: boolean;
+  result: 'not run' | 'ok' | 'error';
+  verification: string | null;
+}
+
+/** Outcome of a session as recorded in its (already verified) events. */
+export function signedOutcome(events: LedgerEvent[]): { title: string; status: string; steps: SignedStepOutcome[] } {
+  const steps = new Map<string, SignedStepOutcome>();
+  let title = '';
+  let status = 'in progress';
+  for (const e of events) {
+    const p = (e.payload ?? {}) as Record<string, any>;
+    if (e.type === 'session.created') title = String(p.title ?? '');
+    else if (e.type === 'step.planned') steps.set(String(p.stepId), { id: String(p.stepId), tool: String(p.tool ?? ''), risk: p.risk ?? null, approved: false, result: 'not run', verification: null });
+    else if (e.type === 'plan.submitted') status = 'submitted';
+    else if (e.type === 'plan.rejected') status = 'rejected';
+    else if (e.type === 'plan.approved') {
+      status = 'approved';
+      const ids: string[] = Array.isArray(p.stepIds) ? p.stepIds.map(String) : [];
+      for (const st of steps.values()) st.approved = ids.includes(st.id);
+    } else if (e.type === 'step.result' && steps.has(String(p.stepId))) steps.get(String(p.stepId))!.result = p.ok ? 'ok' : 'error';
+    else if (e.type === 'step.verified' && steps.has(String(p.stepId))) steps.get(String(p.stepId))!.verification = String(p.status);
+    else if (e.type === 'apply.finished') status = String(p.status ?? 'finished');
+  }
+  return { title, status, steps: [...steps.values()] };
 }

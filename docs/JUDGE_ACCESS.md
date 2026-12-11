@@ -64,10 +64,13 @@ npx planproof verify planproof-74e4102d.bundle.json --fingerprint d1abc2fe18699a
 
 Expected result:
 - `✓ hash chain intact`
-- `✓ … signed checkpoint(s)`
+- `✓ … signed checkpoint(s); every event is covered by a signature`
 - `✓ signer matches the pinned key`
+- the outcome of each operation, read from the signed events
 
-Change any byte of the file, and verification fails.
+Changing any event or signature makes verification fail, and so does adding or removing events at the end.
+
+The bundle's `summary` field is only a convenience copy that no signature covers. The verifier never displays it; everything it shows comes from the signed events.
 
 ## Evidence
 

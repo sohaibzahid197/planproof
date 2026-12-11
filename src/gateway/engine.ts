@@ -123,6 +123,8 @@ export interface SessionState {
   toolDefHashes: Record<string, string>;
   approval?: ApprovalRecord;
   approvalSnapshot?: Record<string, SnapshotEntry>;
+  /** Expected state per resource after our OWN writes (approval snapshot moved forward by each verified write). Used by retry's drift check. */
+  expectedSnapshot?: Record<string, SnapshotEntry>;
   drift?: DriftReport & { checkedAt: string; diffs: Record<string, string[]> };
   reports: ReportRecord[];
   ledger: { events: LedgerEvent[]; checkpoints: Checkpoint[] };
@@ -1000,6 +1002,7 @@ export class Engine extends EventEmitter {
           const snap = await this.snapshot(key, step.server);
           if (snap) expected.set(key, snap);
         }
+        s.state.expectedSnapshot = Object.fromEntries(expected);
       }
     }
 
@@ -1072,13 +1075,40 @@ export class Engine extends EventEmitter {
   async retryStep(sessionId: string, stepId: string): Promise<PlanStep> {
     return this.withLock(sessionId, async () => {
       const s = this.getSession(sessionId);
-      const token = s.state.approval ? tokenOf(s.state.approval) : undefined;
       const step = s.step(stepId);
-      if (!token || !token.stepIds.includes(stepId) || !step.resolvedArgs) throw new Error('Only approved steps that already ran can be retried');
+      const refuse = (reason: string): never => {
+        this.append(s, 'retry.refused', { stepId, reason });
+        this.save(s);
+        throw new Error(`Retry refused: ${reason}`);
+      };
+      // Same signed-approval checks as apply: signature, key, plan version and hash, stored decisions,
+      // snapshot, repositories, allowlist and EXPIRY. A retry is a write; it needs a valid approval.
+      let token: ApprovalToken;
+      try {
+        token = this.validateApproval(s);
+      } catch (err) {
+        return refuse((err as Error).message);
+      }
+      if (!token.stepIds.includes(stepId) || !step.resolvedArgs) throw new Error('Only approved steps that already ran can be retried');
       const needs =
         ['failed', 'not_applied', 'outcome_unknown'].includes(step.state) || ['failed', 'probe_error'].includes(step.verification?.status ?? '');
       if (!needs) throw new Error('Step does not need a retry');
       s.state.chaosDropStepId = undefined;
+
+      // Re-derive the call from the SIGNED plan arguments and earlier steps' real results; never trust the stored copy.
+      const realResults = new Map<string, unknown>();
+      for (const st of s.state.steps) if (st.state === 'applied' && st.realResult !== undefined && typeof st.realResult !== 'string') realResults.set(st.id, st.realResult);
+      let resolved: Args;
+      try {
+        resolved = s.registry.resolve(step.args, realResults);
+      } catch (err) {
+        return refuse(err instanceof UnresolvableVirtualValue ? err.message : String(err));
+      }
+      if (s.registry.findDependencies(resolved).size > 0) refuse('unresolved placeholder left in arguments');
+      if (jcs(resolved) !== jcs(step.resolvedArgs)) refuse('stored call arguments do not match the approved plan');
+      const scope = this.opts.adapters.get(step.server)?.scopeOf(step.tool, resolved) ?? `${step.server}:*`;
+      if (!token.repos.includes(scope)) refuse(`call targets ${scope}, outside the approved repositories`);
+      if (this.opts.allowlist.length > 0 && !this.opts.allowlist.includes(scope)) refuse(`call targets ${scope}, outside the allowlist`);
 
       await this.verifyStep(s, step);
       if (step.verification?.status === 'verified') {
@@ -1087,13 +1117,23 @@ export class Engine extends EventEmitter {
       } else if (step.verification?.status === 'probe_error') {
         this.save(s);
         throw new Error('Cannot confirm whether the action already happened; not retrying (would risk a duplicate).');
+      } else if (step.verification?.status !== 'failed' && step.state === 'outcome_unknown') {
+        // No verification contract (unverifiable) and the earlier attempt may have landed: re-sending could duplicate it.
+        refuse('the earlier attempt may have succeeded and this action cannot be verified; re-sending could create a duplicate. Check GitHub by hand.');
       } else {
+        // Just-in-time drift check, as in apply: nothing this step touches may have changed since the approval.
+        for (const key of step.classification.resourceKeys) {
+          const base = s.state.expectedSnapshot?.[key] ?? s.state.approvalSnapshot?.[key];
+          if (!base) continue;
+          const now = await this.snapshot(key, step.server);
+          if (now && !sameSnapshot(base, now)) refuse(`${key} changed since the approval (beyond this plan's own writes); review and approve again`);
+        }
         const adapter = this.opts.adapters.get(step.server);
-        const preProbe = adapter?.preWriteProbe(step.tool, step.resolvedArgs);
+        const preProbe = adapter?.preWriteProbe(step.tool, resolved);
         if (preProbe) step.preState = await this.call(this.reader(step.server), preProbe.tool, preProbe.args).then(parseToolResult).catch(() => undefined);
-        this.append(s, 'step.retry', { stepId, args: step.resolvedArgs });
+        this.append(s, 'step.retry', { stepId, args: resolved });
         try {
-          const parsed = parseToolResult(await this.call(this.writer(step.server), step.tool, step.resolvedArgs));
+          const parsed = parseToolResult(await this.call(this.writer(step.server), step.tool, resolved));
           step.realResult = parsed.value ?? parsed.text;
           step.state = parsed.isError ? 'failed' : 'applied';
           step.error = parsed.isError ? parsed.text.slice(0, 500) : undefined;
