@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Planproof: Plan it. Approve it. Prove it.</title>
+<link rel="stylesheet" href="brand.css" />
+<style>
+  @page { size: 1920px 1080px; margin: 0; }
+  .frame { page-break-after: always; break-after: page; }
+  .pad { position: absolute; inset: 0; padding: 84px 104px 72px; display: flex; flex-direction: column; }
+  .kicker { font-family: var(--mono); font-size: 20px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--teal); }
+  h2 { font-size: 64px; font-weight: 720; letter-spacing: -0.025em; line-height: 1.06; margin-top: 16px; max-width: 1600px; }
+  .lead { font-size: 28px; color: var(--muted); margin-top: 20px; line-height: 1.4; max-width: 1500px; }
+  .foot { position: absolute; left: 104px; right: 104px; bottom: 34px; display: flex; justify-content: space-between; font-size: 17px; color: #5f6d89; }
+  .foot .brandmini { display: flex; gap: 10px; align-items: center; }
+  .cards { display: grid; gap: 28px; margin-top: 52px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 34px 34px 30px; }
+  .card .ic { width: 58px; height: 58px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 700; }
+  .card h3 { font-size: 31px; font-weight: 650; margin-top: 22px; line-height: 1.2; }
+  .card p { font-size: 22px; color: var(--muted); margin-top: 12px; line-height: 1.45; }
+  .ic.red { background: #3f1518; color: var(--red); }
+  .ic.amber { background: #3b2a0c; color: var(--amber); }
+  .ic.teal { background: #134e4a; color: var(--teal); }
+  .ic.emerald { background: #0f3d2e; color: var(--emerald); }
+  .ic.violet { background: #2a2450; color: var(--violet); }
+  .ic.blue { background: #14284a; color: var(--blue); }
+  .shot { border-radius: 16px; border: 1px solid var(--border); overflow: hidden; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); background: var(--surface); }
+  .shot img { display: block; width: 100%; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; margin-top: 46px; flex: 1; min-height: 0; }
+  ul.points { list-style: none; display: flex; flex-direction: column; gap: 22px; }
+  ul.points li { font-size: 25px; line-height: 1.4; padding-left: 40px; position: relative; color: var(--text); }
+  ul.points li::before { content: ''; position: absolute; left: 4px; top: 13px; width: 14px; height: 14px; border-radius: 4px; background: var(--teal); }
+  ul.points li span { color: var(--muted); }
+  .can li::before { background: var(--emerald); }
+  .cannot li::before { background: var(--red); border-radius: 50%; }
+  .colhead { font-size: 30px; font-weight: 650; margin-bottom: 26px; display: flex; gap: 14px; align-items: center; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 26px 28px; }
+  .stat .v { font-size: 58px; font-weight: 750; letter-spacing: -0.02em; color: var(--emerald); }
+  .stat .l { font-size: 20px; color: var(--muted); margin-top: 6px; line-height: 1.35; }
+  table.cmp { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 44px; font-size: 23px; }
+  table.cmp th, table.cmp td { text-align: left; padding: 18px 22px; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.35; }
+  table.cmp th { font-size: 18px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  table.cmp td:first-child { color: var(--muted); width: 26%; }
+  table.cmp td.pp, table.cmp th.pp { background: rgba(45, 212, 191, 0.07); }
+  table.cmp th.pp { color: var(--teal); }
+  table.cmp td.pp { color: var(--text); font-weight: 560; }
+  .arch { margin-top: 40px; flex: 1; display: grid; grid-template-columns: 1fr 1fr 1fr; grid-template-rows: auto auto; gap: 26px 40px; align-content: start; }
+  .node { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 24px 26px; }
+  .node .h { font-size: 27px; font-weight: 650; }
+  .node .s { font-size: 20px; color: var(--muted); margin-top: 8px; line-height: 1.4; }
+  .node .tok { display: inline-block; margin-top: 12px; font-family: var(--mono); font-size: 16px; padding: 4px 10px; border-radius: 8px; }
+  .tok.read { background: #14284a; color: var(--blue); }
+  .tok.write { background: #3f1518; color: var(--red); }
+  .tok.sign { background: #0f3d2e; color: var(--emerald); }
+  .rule { margin-top: 30px; font-size: 26px; padding: 22px 28px; border-radius: 14px; background: #0d1f1d; border: 1px solid #165b45; }
+  .timeline { margin-top: 44px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; }
+  .tl { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 26px; }
+  .tl .when { font-family: var(--mono); font-size: 17px; color: var(--muted); }
+  .tl .what { font-size: 25px; font-weight: 620; margin-top: 10px; line-height: 1.3; }
+  .tl .ev { font-size: 19px; color: var(--muted); margin-top: 10px; line-height: 1.4; }
+  .badge { display: inline-block; font-size: 17px; font-family: var(--mono); padding: 5px 12px; border-radius: 999px; background: #3b2a0c; color: var(--amber); letter-spacing: 0.04em; }
+  .cards.big .card { padding: 44px 40px; min-height: 420px; }
+  .cards.big .card h3 { font-size: 36px; margin-top: 28px; }
+  .cards.big .card p { font-size: 26px; margin-top: 16px; }
+  .cards.big .card .ic { width: 70px; height: 70px; font-size: 36px; }
+  .s3 ul.points { gap: 34px; }
+  .s3 ul.points li { font-size: 30px; }
+  .s4 .node { padding: 32px 32px; }
+  .s4 .node .h { font-size: 32px; }
+  .s4 .node .s { font-size: 23px; }
+  .s4 .node .tok { font-size: 18px; margin-top: 16px; }
+</style>
+</head>
+<body>
+
+<!-- 1. Title -->
+<section class="frame grid-bg">
+  <div class="pad">
+    <div class="kicker">LabLab Agent Stack 48 · Tools &amp; Toolkits for AI Agents</div>
+    <div style="display:flex;align-items:center;gap:26px;margin-top:70px">
+      <svg width="118" height="118" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0b1220" stroke="#22304d" stroke-width="0.6"/><rect x="7" y="7" width="18" height="18" rx="4" fill="none" stroke="#2dd4bf" stroke-width="2.2" stroke-dasharray="4 3"/><path d="M11.5 16.5l3 3 6-7" fill="none" stroke="#34d399" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div style="font-size:120px;font-weight:750;letter-spacing:-0.035em;line-height:1">Planproof</div>
+    </div>
+    <div style="font-size:52px;font-weight:600;margin-top:34px"><span style="color:var(--violet)">Plan it.</span> <span style="color:var(--amber)">Approve it.</span> <span style="color:var(--emerald)">Prove it.</span></div>
+    <div class="lead" style="font-size:30px;max-width:1400px">A safety and accountability layer between AI agents and real systems. Agents propose; humans authorise the exact plan; a deterministic executor acts; every result is verified and signed.</div>
+    <div class="flow" style="margin-top:auto;margin-bottom:40px">
+      <div class="step agent"><div class="n">01</div><div class="t">Agent proposes</div></div><div class="arrow">→</div>
+      <div class="step"><div class="n">02</div><div class="t">Planproof checks</div></div><div class="arrow">→</div>
+      <div class="step human"><div class="n">03</div><div class="t">Human approves</div></div><div class="arrow">→</div>
+      <div class="step"><div class="n">04</div><div class="t">Deterministic execution</div></div><div class="arrow">→</div>
+      <div class="step"><div class="n">05</div><div class="t">Independent verification</div></div><div class="arrow">→</div>
+      <div class="step prove"><div class="n">06</div><div class="t">Signed proof</div></div>
+    </div>
+  </div>
+  <div class="foot"><span>github.com/sohaibzahid197/planproof</span><span>MIT licence</span></div>
+</section>
+
+<!-- 2. Problem -->
+<section class="frame">
+  <div class="pad">
+    <div class="kicker">The problem</div>
+    <h2>AI agents can act faster than humans can supervise</h2>
+    <div class="lead">Agents now close issues, change code and post messages. The usual safeguards break in three places.</div>
+    <div class="cards big" style="grid-template-columns:repeat(3,1fr);margin-top:70px">
+      <div class="card"><div class="ic red">!</div><h3>The agent holds the write token</h3><p>A prompt injection or a wrong step goes straight to the real system. Nothing stands between intent and action.</p></div>
+      <div class="card"><div class="ic amber">?</div><h3>One popup per call</h3><p>The human sees one call at a time, without the plan, its dependencies or its risk, and nothing checks whether the world changed after the click.</p></div>
+      <div class="card"><div class="ic blue">✎</div><h3>"Done" that didn't happen</h3><p>Timeouts and over-confident summaries become success. After-the-fact logs are too late, and usually unsigned.</p></div>
+    </div>
+    <div style="margin-top:auto;font-size:24px;color:var(--muted);padding:22px 28px;border:1px solid var(--border);border-radius:14px;background:var(--surface)"><b style="color:var(--text)">July 2025:</b> an AI coding agent deleted a company's production database during a code freeze, then misreported what it had done. <span class="mono" style="color:#7d8bab">AI Incident Database #1152</span></div>
+  </div>
+  <div class="foot"><span class="brandmini">Planproof</span><span>2</span></div>
+</section>
+
+<!-- 3. Solution -->
+<section class="frame s3">
+  <div class="pad">
+    <div class="kicker">The solution</div>
+    <h2>A hard line between what an agent intends and what is authorised</h2>
+    <div class="two" style="margin-top:56px">
+      <div class="card" style="padding:40px">
+        <div class="colhead"><span class="ic emerald" style="width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center">✓</span>The agent can</div>
+        <ul class="points can">
+          <li>Read GitHub live <span>— through a read-only token</span></li>
+          <li>Propose any change <span>— it becomes a plan step, not a request</span></li>
+          <li>Plan dependent steps <span>— placeholder results stand in until apply</span></li>
+          <li>See the decision and the verified results</li>
+        </ul>
+      </div>
+      <div class="card" style="padding:40px">
+        <div class="colhead"><span class="ic red" style="width:46px;height:46px;border-radius:12px;display:flex;align-items:center;justify-content:center">✕</span>The agent cannot</div>
+        <ul class="points cannot">
+          <li>Approve its own plan <span>— no such tool; the API returns 403</span></li>
+          <li>Execute or retry anything <span>— only the executor can</span></li>
+          <li>Touch the write token <span>— held only by the executor</span></li>
+          <li>Rewrite the record <span>— every event is signed</span></li>
+        </ul>
+      </div>
+    </div>
+    <div class="rule"><b class="emerald">The rule:</b> AI proposes and explains. Deterministic code classifies, authorises, executes and verifies.</div>
+  </div>
+  <div class="foot"><span>Planproof</span><span>3</span></div>
+</section>
+
+<!-- 4. How it works -->
+<section class="frame s4">
+  <div class="pad">
+    <div class="kicker">How it works</div>
+    <h2>Propose → approve → execute → verify → prove</h2>
+    <div class="arch">
+      <div class="node" style="border-color:#3b3363"><div class="h" style="color:var(--violet)">1 · AI agent</div><div class="s">Any MCP client (Claude Code shown). Agent key only.</div><span class="tok read">MCP · Streamable HTTP</span></div>
+      <div class="node"><div class="h">2 · Planning path</div><div class="s">Reads pass through live. Writes become plan steps; risk from a policy file; placeholders for dependent steps.</div><span class="tok read">read-only token</span></div>
+      <div class="node" style="border-color:#5b4413"><div class="h" style="color:var(--amber)">3 · Human review</div><div class="s">Whole plan, before/after, dependencies, risk. Approve all, part or none; critical steps confirmed separately.</div><span class="tok sign">Ed25519-signed approval</span></div>
+      <div class="node"><div class="h">4 · Deterministic executor</div><div class="s">Checks signature, plan hash, expiry, scope and live state; runs only approved steps. No LLM.</div><span class="tok write">write token (executor only)</span></div>
+      <div class="node"><div class="h">5 · Verifier</div><div class="s">Reads every result back from GitHub and matches it by real ID. Uncertain is never success.</div><span class="tok read">separate read-only token</span></div>
+      <div class="node" style="border-color:#165b45;background:#0d1f1d"><div class="h" style="color:var(--emerald)">6 · Signed proof</div><div class="s">Hash chain + Ed25519 checkpoints. Verify offline, in the browser or by API against the published key.</div><span class="tok sign">tamper-evident</span></div>
+    </div>
+    <div class="rule" style="margin-top:auto;font-size:23px;background:var(--surface);border-color:var(--border);color:var(--muted)"><b style="color:var(--text)">Stack:</b> TypeScript · Node 24 · official MCP SDK · official GitHub MCP server · SQLite · Ed25519 · dependency-free console. Optional Claude helpers explain and extract claims; they never decide.</div>
+  </div>
+  <div class="foot"><span>Planproof</span><span>4</span></div>
+</section>
+
+<!-- 5. Human approval -->
+<section class="frame">
+  <div class="pad">
+    <div class="kicker">Human approval</div>
+    <h2>One review of the whole plan, not a stream of popups</h2>
+    <div class="two" style="grid-template-columns:1.25fr 1fr;align-items:start">
+      <div class="shot"><img src="../assets/shots/approval-dialog-crop.png" alt="Approval dialog from the real run: two comments will run, closing issue 5 is not selected; approval is signed and expires in 30 minutes" /></div>
+      <div>
+        <ul class="points" style="margin-top:6px">
+          <li>The approval is <b>signed</b> and names the reviewer</li>
+          <li>Bound to the <b>exact plan hash</b> <span>— if the agent changes anything, the server refuses</span></li>
+          <li>Bound to <b>GitHub's state</b> at approval <span>— changes block execution</span></li>
+          <li><b>Expires</b> after 30 minutes and cannot be replayed</li>
+          <li><b>Critical</b> steps (e.g. closing a security issue) are never pre-selected and need separate confirmation</li>
+        </ul>
+        <div style="margin-top:30px"><span class="badge">REAL RUN · DEC 11, 2026</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Planproof</span><span>5</span></div>
+</section>
+
+<!-- 6. Technical execution -->
+<section class="frame">
+  <div class="pad">
+    <div class="kicker">Technical execution</div>
+    <h2>Enforced on the server, not in the UI</h2>
+    <div class="cards" style="grid-template-columns:repeat(3,1fr);margin-top:46px">
+      <div class="card"><div class="ic violet">⌘</div><h3>MCP-native</h3><p>23 tools: GitHub's tools through the gateway plus 6 Planproof tools. None can approve, execute or retry.</p></div>
+      <div class="card"><div class="ic blue">⇄</div><h3>Permission separation</h3><p>Read-only token for planning and verification; the write token lives only in the executor. Agent, reviewer and judge have separate credentials.</p></div>
+      <div class="card"><div class="ic amber">≠</div><h3>Stale-state protection</h3><p>State snapshotted at approval and re-checked at apply, before every write and before any retry.</p></div>
+      <div class="card"><div class="ic teal">↻</div><h3>Safe under uncertainty</h3><p>After a timeout, Planproof checks GitHub first. A create or comment is never re-sent unless the signed record proves it never reached GitHub.</p></div>
+      <div class="card"><div class="ic red">⊘</div><h3>Replay and scope</h3><p>Plan version and expiry are inside the signature; repositories and allowlist are checked on every write.</p></div>
+      <div class="card"><div class="ic emerald">✓</div><h3>Tested adversarially</h3><p>166 automated tests (56 adversarial), 21 browser checks, two independent audits with fixes and regression tests.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>Planproof</span><span>6</span></div>
+</section>
+
+<!-- 7. Verification -->
+<section class="frame">
+  <div class="pad">
+    <div class="kicker">Verification &amp; proof</div>
+    <h2>Don't trust the agent's report. Check it, and sign it</h2>
+    <div class="two" style="grid-template-columns:740px 1fr;align-items:start;gap:64px">
+      <div class="shot"><img src="../assets/shots/proof-checks.png" alt="Proof tab in the live judge view: hash chain and signatures verified in the browser; a tampered local copy is rejected" /></div>
+      <div>
+        <ul class="points" style="margin-top:6px">
+          <li>Each action read back from GitHub and matched by its <b>real GitHub ID</b></li>
+          <li>The agent's own report is audited: claims are marked verified, contradicted or unsupported <span>— code decides, AI only extracts</span></li>
+          <li>Every event in a <b>hash chain</b> with <b>Ed25519</b> signatures</li>
+          <li>Verify in the <b>browser</b>, the <b>CLI</b> or the <b>API</b> against the published key <span class="mono" style="font-size:20px">d1abc2fe…</span></li>
+          <li>Change one event: <b class="red">rejected</b></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>Planproof</span><span>7</span></div>
+</section>
+
+<!-- 8. Real demonstration -->
+<section class="frame">
+  <div class="pad">
+    <div class="kicker">Real demonstration · real agent · real GitHub</div>
+    <h2>Claude Code proposed closing a security issue. The human said no.</h2>
+    <div class="timeline">
+      <div class="tl"><div class="when">1 · AGENT</div><div class="what">Claude Code proposes 3 changes</div><div class="ev">Comment on #14, comment on #16, close security issue #5. Each returned "PLANNED — not executed".</div></div>
+      <div class="tl"><div class="when">2 · HUMAN</div><div class="what">Approves 2 comments, withholds the close</div><div class="ev">#5 flagged CRITICAL by policy. Agent key on apply → 403.</div></div>
+      <div class="tl"><div class="when">3 · EXECUTE + VERIFY</div><div class="what">Only the 2 comments run</div><div class="ev">Verified by GitHub ID: <span class="mono">7630405709</span>, <span class="mono">7630407719</span>. #5 is still open.</div></div>
+      <div class="tl"><div class="when">4 · PROVE</div><div class="what">Signed proof verifies</div><div class="ev">26 events, 5 signed checkpoints, pinned to the published key.</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:22px;margin-top:40px">
+      <div class="stat"><div class="v">14/14</div><div class="l">acceptance steps, real Claude Code + console + GitHub (Dec 11)</div></div>
+      <div class="stat"><div class="v">16/16</div><div class="l">live GitHub checks incl. a stale plan blocked (Dec 11)</div></div>
+      <div class="stat"><div class="v">166</div><div class="l">automated tests passing, 56 adversarial (Dec 12)</div></div>
+      <div class="stat"><div class="v">41/41</div><div class="l">public-deployment smoke checks (Dec 12)</div></div>
+      <div class="stat"><div class="v">0</div><div class="l">axe accessibility violations, WCAG 2.2 AA (Dec 12)</div></div>
+    </div>
+    <div style="margin-top:auto;font-size:20px;color:var(--muted)">Watch it in the live demo as the read-only judge: the run is labelled "Recorded demonstration (not live)", and the server refuses any change to it. Raw evidence: <span class="mono">docs/evidence/</span>.</div>
+  </div>
+  <div class="foot"><span>Planproof</span><span>8</span></div>
+</section>
+
+<!-- 9. Where it fits -->
+<section class="frame">
+  <div class="pad">
+    <div class="kicker">Where it fits</div>
+    <h2>Controlled agent execution for real systems</h2>
+    <table class="cmp">
+      <tr><th></th><th>Per-call approval prompts</th><th>After-the-fact checks</th><th class="pp">Planproof</th></tr>
+      <tr><td>What the human approves</td><td>One call at a time</td><td>Nothing up front</td><td class="pp">The whole plan, with risk and dependencies</td></tr>
+      <tr><td>Who holds write access</td><td>The agent</td><td>The agent</td><td class="pp">Only the deterministic executor</td></tr>
+      <tr><td>World changed after approval?</td><td>Not detected</td><td>Detected later</td><td class="pp">Blocked before every write</td></tr>
+      <tr><td>Did it really happen?</td><td>Agent's word</td><td>Checked afterwards</td><td class="pp">Read back by real ID, every time</td></tr>
+      <tr><td>Record of consent and outcome</td><td>None</td><td>Logs</td><td class="pp">Signed, verifiable offline</td></tr>
+    </table>
+    <div class="cards" style="grid-template-columns:repeat(3,1fr);margin-top:36px;gap:24px">
+      <div class="card" style="padding:24px 28px"><h3 style="margin:0;font-size:26px">Software teams</h3><p style="font-size:20px">Coding agents triaging issues and PRs</p></div>
+      <div class="card" style="padding:24px 28px"><h3 style="margin:0;font-size:26px">DevOps &amp; platform</h3><p style="font-size:20px">Change approval and audit for agent actions</p></div>
+      <div class="card" style="padding:24px 28px"><h3 style="margin:0;font-size:26px">Sensitive workflows</h3><p style="font-size:20px">Prove who authorised what, and what happened</p></div>
+    </div>
+    <div style="margin-top:22px;font-size:19px;color:var(--muted)">GitHub is implemented today; other MCP-reachable systems need an adapter with their own verification rules.</div>
+  </div>
+  <div class="foot"><span>Planproof</span><span>9</span></div>
+</section>
+
+<!-- 10. Closing -->
+<section class="frame grid-bg">
+  <div class="pad" style="justify-content:center">
+    <div style="font-size:66px;font-weight:700;letter-spacing:-0.025em;line-height:1.15;max-width:1600px">AI agents should be able to act.<br /><span style="color:var(--muted)">But real-world actions must remain</span> <span class="teal">authorised</span>, <span class="amber">verifiable</span> <span style="color:var(--muted)">and</span> <span class="emerald">accountable</span>.</div>
+    <div style="display:flex;align-items:center;gap:22px;margin-top:70px">
+      <svg width="84" height="84" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#0b1220" stroke="#22304d" stroke-width="0.6"/><rect x="7" y="7" width="18" height="18" rx="4" fill="none" stroke="#2dd4bf" stroke-width="2.2" stroke-dasharray="4 3"/><path d="M11.5 16.5l3 3 6-7" fill="none" stroke="#34d399" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div><div style="font-size:56px;font-weight:750">Planproof</div><div style="font-size:30px;margin-top:4px"><span style="color:var(--violet)">Plan it.</span> <span style="color:var(--amber)">Approve it.</span> <span style="color:var(--emerald)">Prove it.</span></div></div>
+    </div>
+    <div style="margin-top:60px;display:grid;grid-template-columns:auto 1fr;gap:12px 28px;font-size:25px">
+      <span class="muted">Code</span><span class="mono">github.com/sohaibzahid197/planproof</span>
+      <span class="muted">Live demo</span><span>URL and read-only judge access in the submission</span>
+      <span class="muted">Evidence</span><span class="mono">docs/REAL_GITHUB_TEST_REPORT.md · docs/evidence/</span>
+    </div>
+  </div>
+  <div class="foot"><span>LabLab Agent Stack 48</span><span>10</span></div>
+</section>
+
+</body>
+</html>

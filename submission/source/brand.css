@@ -1,0 +1,43 @@
+/* Planproof submission assets: shared brand styles (matches console/styles.css). */
+:root {
+  --bg: #070b14;
+  --bg2: #0b1220;
+  --surface: #0f1729;
+  --surface2: #131d33;
+  --border: #22304d;
+  --text: #e6ebf5;
+  --muted: #9aa8c2;
+  --teal: #2dd4bf;
+  --emerald: #34d399;
+  --blue: #60a5fa;
+  --amber: #f5b544;
+  --red: #f87171;
+  --violet: #a78bfa;
+  --font: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Inter', 'Segoe UI', Roboto, Arial, sans-serif;
+  --mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+.frame { width: 1920px; height: 1080px; position: relative; overflow: hidden; background: radial-gradient(1200px 700px at 85% -10%, rgba(45, 212, 191, 0.10), transparent 60%), radial-gradient(900px 600px at -10% 110%, rgba(96, 165, 250, 0.08), transparent 60%), var(--bg); }
+.grid-bg::before { content: ''; position: absolute; inset: 0; background-image: linear-gradient(rgba(148, 163, 184, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(148, 163, 184, 0.045) 1px, transparent 1px); background-size: 64px 64px; mask-image: radial-gradient(ellipse at center, #000 40%, transparent 85%); }
+.mark { display: inline-block; }
+.mono { font-family: var(--mono); }
+.teal { color: var(--teal); }
+.emerald { color: var(--emerald); }
+.amber { color: var(--amber); }
+.red { color: var(--red); }
+.muted { color: var(--muted); }
+
+/* Flow strip: the six-step workflow used on the cover, title and closing slides */
+.flow { display: flex; align-items: stretch; gap: 0; }
+.flow .step { flex: 1; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 22px 20px; position: relative; }
+.flow .step .n { font-family: var(--mono); font-size: 15px; color: var(--muted); letter-spacing: 0.08em; }
+.flow .step .t { font-size: 25px; font-weight: 650; margin-top: 8px; line-height: 1.15; }
+.flow .step .d { font-size: 16px; color: var(--muted); margin-top: 8px; line-height: 1.35; }
+.flow .arrow { width: 44px; display: flex; align-items: center; justify-content: center; color: var(--teal); font-size: 28px; flex: 0 0 44px; }
+.flow .step.agent { border-color: #3b3363; }
+.flow .step.agent .t { color: var(--violet); }
+.flow .step.human { border-color: #5b4413; }
+.flow .step.human .t { color: var(--amber); }
+.flow .step.prove { border-color: #165b45; background: #0d1f1d; }
+.flow .step.prove .t { color: var(--emerald); }

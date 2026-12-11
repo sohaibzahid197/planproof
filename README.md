@@ -20,6 +20,7 @@ Planproof is an **MCP server and review console** that sits between any AI agent
 - **Sign in** with the **read-only judge account** provided with the submission. It can inspect everything but can never approve or execute; the server enforces this.
 - **Guided tour:** [JUDGE_ACCESS.md](docs/JUDGE_ACCESS.md).
 - **What was tested on this deployment:** [PRODUCTION_TEST_REPORT.md](docs/PRODUCTION_TEST_REPORT.md).
+- **Submission materials:** [demo video](submission/PLANPROOF_DEMO.mp4), [slides (PDF)](submission/PLANPROOF_PRESENTATION.pdf), [project description](submission/PROJECT_DESCRIPTION.md), [competition positioning](docs/COMPETITION_POSITIONING.md).
 
 ![Plan review: a critical operation needs explicit confirmation](docs/screenshots/2-plan-review.png)
 
