@@ -1,5 +1,8 @@
 # Deployment architecture
 
+> **Not deployed.** This describes the Google Cloud design from Dec 12, 2026. It was superseded the same day by the **$0** setup ([ZERO_COST_DEPLOYMENT_PLAN.md](ZERO_COST_DEPLOYMENT_PLAN.md), [ZERO_COST_DEPLOYMENT_GUIDE.md](ZERO_COST_DEPLOYMENT_GUIDE.md)). No billing was linked and no Google Cloud resources were created. The project `planproof-demo` exists but is empty and unused. Kept for reference only.
+
+
 The smallest architecture that keeps every Planproof guarantee true in production. The reasoning is in [DEPLOYMENT_AUDIT.md](DEPLOYMENT_AUDIT.md).
 
 ```mermaid

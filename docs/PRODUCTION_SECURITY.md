@@ -1,5 +1,7 @@
 # Production security
 
+> **Deployed configuration:** the zero-cost demo (Mac + Cloudflare Quick Tunnel, [ZERO_COST_DEPLOYMENT_GUIDE.md](ZERO_COST_DEPLOYMENT_GUIDE.md)). Caddy, the VM, Secret Manager and IAP below describe the Google Cloud design, which was **never provisioned**. In the deployed setup, Cloudflare terminates TLS, secrets come from a read-only bind-mounted file, and `/mcp` is local-only. Every application-level control in the tables applies unchanged.
+
 What protects the public deployment, and how each control is tested. It builds on [SECURITY_MODEL.md](SECURITY_MODEL.md) and [SECURITY_AUDIT.md](SECURITY_AUDIT.md).
 
 > **A public website never means public GitHub write authority.** The write token is held by the executor only. It runs only steps a human **reviewer** approved with a signed, expiring, plan-bound approval, and only against `sohaibzahid197/acme-notes`.
@@ -46,5 +48,5 @@ What protects the public deployment, and how each control is tested. It builds o
 - **One VM is a single point of failure.** It restarts automatically, but there is no failover. Acceptable for a demo; see [ROLLBACK_GUIDE.md](ROLLBACK_GUIDE.md).
 - **Rate limits are in memory.** That's correct for one process, and they reset on restart.
 - **`sslip.io` hostname.** The name depends on a public wildcard-DNS service. If it fails, the IP still serves, but the TLS certificate name won't match.
-- **The judge credential is intentionally shared** in the submission and [JUDGE_ACCESS.md](JUDGE_ACCESS.md). It's read-only by design, so publishing it grants nothing beyond viewing the demo.
+- **The judge credential** is given to judges privately with the submission, never published in this repository. It's read-only by design, so even if it leaks it grants nothing beyond viewing the demo.
 - **Anyone holding the server's signing key can sign anything.** It lives only in Secret Manager and the process's memory. Rotation is documented in [ROLLBACK_GUIDE.md](ROLLBACK_GUIDE.md); rotating changes the published fingerprint, so announce it.

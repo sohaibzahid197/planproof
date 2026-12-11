@@ -283,7 +283,7 @@ function renderLogin() {
       { class: 'card-b' },
       h('div', { class: 'brand' }, logo(), h('div', {}, h('div', { class: 'brand-name' }, 'Planproof'), h('div', { class: 'brand-tag' }, 'Human review console'))),
       h('p', { class: 'sub', style: 'margin:0' }, 'Planproof sits between an AI agent and GitHub. The agent can only propose changes; a human approves exactly which ones run; every result is checked against GitHub and sealed in a signed, independently verifiable proof.'),
-      h('p', { class: 'muted', style: 'margin:0;font-size:12.5px' }, 'Hackathon judges: use the read-only judge account from the submission (also in JUDGE_ACCESS.md in the repository). Agent credentials are rejected here: an AI agent can never approve its own plan.'),
+      h('p', { class: 'muted', style: 'margin:0;font-size:12.5px' }, 'Hackathon judges: sign in with the read-only judge account provided with the submission. It can inspect everything but can never approve or execute. Agent credentials are rejected here: an AI agent can never approve its own plan.'),
       h('div', { class: 'field' }, h('label', { for: 'rv-name' }, 'Reviewer'), name),
       h('div', { class: 'field' }, h('label', { for: 'rv-secret' }, 'Secret'), secret),
       err,

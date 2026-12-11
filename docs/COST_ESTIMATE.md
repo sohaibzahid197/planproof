@@ -1,5 +1,8 @@
 # Cost estimate
 
+> **Not deployed.** This describes the Google Cloud design from Dec 12, 2026. It was superseded the same day by the **$0** setup ([ZERO_COST_DEPLOYMENT_PLAN.md](ZERO_COST_DEPLOYMENT_PLAN.md), [ZERO_COST_DEPLOYMENT_GUIDE.md](ZERO_COST_DEPLOYMENT_GUIDE.md)). No billing was linked and no Google Cloud resources were created. The project `planproof-demo` exists but is empty and unused. Kept for reference only.
+
+
 **Approved by the project owner:** Dec 12, 2026.
 **Google Cloud project:** `planproof-demo`.
 **Prices:** Google's published list prices as of December 2026; verify them on the live [pricing pages](https://cloud.google.com/pricing) before relying on them.

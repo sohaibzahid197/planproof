@@ -1,5 +1,8 @@
 # Deployment guide
 
+> **Not deployed.** This describes the Google Cloud design from Dec 12, 2026. It was superseded the same day by the **$0** setup ([ZERO_COST_DEPLOYMENT_PLAN.md](ZERO_COST_DEPLOYMENT_PLAN.md), [ZERO_COST_DEPLOYMENT_GUIDE.md](ZERO_COST_DEPLOYMENT_GUIDE.md)). No billing was linked and no Google Cloud resources were created. The project `planproof-demo` exists but is empty and unused. Kept for reference only.
+
+
 These are the exact steps used to deploy Planproof to Google Cloud. The architecture is described in [DEPLOYMENT_ARCHITECTURE.md](DEPLOYMENT_ARCHITECTURE.md) and the costs in [COST_ESTIMATE.md](COST_ESTIMATE.md).
 
 ## Prerequisites (operator machine)
