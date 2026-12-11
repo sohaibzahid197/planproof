@@ -31,6 +31,9 @@ try {
     const errors: string[] = [];
     page.on('console', (m) => m.type() === 'error' && !/401/.test(m.text()) && errors.push(m.text()));
     page.on('pageerror', (e) => errors.push(e.message));
+    const apiLog: string[] = [];
+    page.on('response', (r) => r.url().includes('/api/') && apiLog.push(`${r.status()} ${new URL(r.url()).pathname}`));
+    page.on('requestfailed', (r) => apiLog.push(`FAILED ${new URL(r.url()).pathname} ${r.failure()?.errorText}`));
     await page.goto(`${base}/#/login`);
     await page.waitForSelector('#rv-name');
     if (vp.name === 'desktop') await page.screenshot({ path: `${out}/0-login.png` });
@@ -38,7 +41,12 @@ try {
     await page.fill('#rv-name', judgeName);
     await page.fill('#rv-secret', judgeKey);
     await page.click('button[type=submit]');
-    await page.waitForSelector('text=Agent sessions');
+    try {
+      await page.waitForSelector('text=Agent sessions', { timeout: 30000 });
+    } catch (e) {
+      console.log(`[${vp.name}] sign-in did not complete; page says: ${(await page.locator('.alert').allTextContents()).join(' | ') || '(no message)'}; api: ${apiLog.join(', ')}; url: ${page.url()}`);
+      throw e;
+    }
     check(`[${vp.name}] judge signs in; read-only badge shown`, (await page.locator('text=Read-only judge account').count()) > 0);
     check(`[${vp.name}] recorded demo is listed and labelled`, (await page.locator('text=Recorded demo · real GitHub').count()) > 0);
     if (vp.name === 'desktop') await page.screenshot({ path: `${out}/1-overview.png` });

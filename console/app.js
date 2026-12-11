@@ -171,8 +171,17 @@ async function route() {
   return renderOverview();
 }
 window.addEventListener('hashchange', route);
-window.addEventListener('DOMContentLoaded', route);
-if (document.readyState !== 'loading') route();
+// Boot exactly once. (A module script runs when readyState is already 'interactive', before
+// DOMContentLoaded fires; calling route() for both rendered the login form twice, and on a slow
+// connection the second render wiped what the user had already typed.)
+let booted = false;
+const boot = () => {
+  if (booted) return;
+  booted = true;
+  route();
+};
+window.addEventListener('DOMContentLoaded', boot);
+if (document.readyState !== 'loading') boot();
 
 // ---------------------------------------------------------------- shell
 function shell(title, crumbs, content, active) {

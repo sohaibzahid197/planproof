@@ -38,7 +38,9 @@ else
   URL=""
   for attempt in 1 2 3 4 5; do
     : > "$TUNNEL_LOG"
-    nohup cloudflared tunnel --no-autoupdate --url "http://localhost:$PORT" >>"$TUNNEL_LOG" 2>&1 &
+    # GODEBUG=netdns=go: cloudflared resolves both IPv4 and IPv6 itself and falls back between them.
+    # (With the macOS resolver it can stick to an unreachable Cloudflare IPv4 address on some networks.)
+    GODEBUG=netdns=go nohup cloudflared tunnel --no-autoupdate --url "http://localhost:$PORT" >>"$TUNNEL_LOG" 2>&1 &
     echo $! > "$TUNNEL_PID"; disown || true
     for i in $(seq 1 45); do
       # The tunnel's own hostname (never api.trycloudflare.com, which appears in error messages).

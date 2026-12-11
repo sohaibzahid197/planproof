@@ -99,11 +99,16 @@ check('judge account cannot approve', vApprove.status === 403, `HTTP ${vApprove.
 const vApply = await req('POST', `/api/sessions/${recordedId}/apply`, { key: viewer.key, body: {} });
 check('judge account cannot execute', vApply.status === 403, `HTTP ${vApply.status}`);
 const vMcp = await req('POST', '/mcp', { key: viewer.key, headers: { accept: 'application/json, text/event-stream' }, body: { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} } });
-check('judge key refused on the agent endpoint', vMcp.status === 401, `HTTP ${vMcp.status}`);
+check('judge key refused on the agent endpoint', vMcp.status === 401 || vMcp.status === 404, `HTTP ${vMcp.status}`);
 const noKeyMcp = await req('POST', '/mcp', { headers: { accept: 'application/json, text/event-stream' }, body: { jsonrpc: '2.0', id: 1, method: 'initialize', params: {} } });
-check('unauthenticated agent endpoint refused', noKeyMcp.status === 401, `HTTP ${noKeyMcp.status}`);
+check('unauthenticated agent endpoint refused', noKeyMcp.status === 401 || noKeyMcp.status === 404, `HTTP ${noKeyMcp.status}`);
+if (process.env.SMOKE_EXPECT_MCP_PRIVATE === '1') {
+  const aMcp = await req('POST', '/mcp', { key: agentKey, headers: { accept: 'application/json, text/event-stream' }, body: { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'smoke', version: '1' } } } });
+  check('agent endpoint is not public: even a VALID agent key gets 404 through the public URL', aMcp.status === 404, `HTTP ${aMcp.status}`);
+}
 const traversal = await req('GET', '/..%2f..%2fetc/passwd');
-check('no path traversal / no private files', traversal.status === 404, `HTTP ${traversal.status}`);
+// 404 from Planproof, or 400 when a proxy (Cloudflare) rejects the malformed path before it arrives: never served.
+check('no path traversal / no private files', traversal.status === 404 || traversal.status === 400, `HTTP ${traversal.status}`);
 for (const p of ['/.env', '/data/planproof.db', '/docs/evidence/', '/package-lock.json', '/src/cli/main.ts']) {
   const r = await req('GET', p);
   check(`not served: ${p}`, r.status === 404, `HTTP ${r.status}`);
