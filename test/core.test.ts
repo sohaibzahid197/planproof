@@ -167,7 +167,7 @@ describe('ledger & bundle (P10 §6)', () => {
     l.checkpoint(signer, 'end');
     return l.toBundle('sess', signer.publicKeyPem(), {});
   };
-  it('L-01/05 a valid bundle verifies', () => expect(verifyBundle(build())).toEqual({ ok: true, events: 3, checkpoints: 1 }));
+  it('L-01/05 a valid bundle verifies', () => expect(verifyBundle(build())).toMatchObject({ ok: true, events: 3, checkpoints: 1, signedThrough: 3, unsignedTail: 0 }));
   it('L-02 tampered payload fails at that event', () => {
     const b = structuredClone(build());
     (b.events[1]!.payload as { y: number }).y = 99;

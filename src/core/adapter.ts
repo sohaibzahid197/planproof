@@ -32,16 +32,28 @@ export interface SimulatedResult {
   value: unknown;
 }
 
+export interface ProbeResult {
+  value: unknown;
+  isError: boolean;
+  text: string;
+}
+
 export interface ServerAdapter {
   readonly server: string;
+  /** Canonical read for a resource key (same shape every time), used for drift baselines and re-checks. */
+  canonicalRead(resourceKey: string): ProbeCall | null;
+  /** State to capture right before a write, passed to its contract (e.g. existing comment ids). */
+  preWriteProbe(tool: string, args: Args): ProbeCall | null;
+  /** True if a probe error means "this resource does not exist" (as opposed to auth, rate limit, network). */
+  isNotFound(probe: ProbeResult): boolean;
   /** Facts for a call, or null if this adapter doesn't know the tool. */
   facts(tool: string, args: Args): CallFacts | null;
   /** Simulated result for a rehearsed write, or null to use the generic result. */
   simulate(tool: string, args: Args, registry: VirtualRegistry, stepId: string): SimulatedResult | null;
   /** Facts learned from a live read (resource state hashes, labels). */
   readFacts(tool: string, args: Args, result: unknown): ReadFact[];
-  /** Verification contract for an applied write, or null if none. */
-  contract(tool: string, args: Args, result: unknown): Contract | null;
+  /** Verification contract for an applied write, or null if none. `before` = preWriteProbe result. */
+  contract(tool: string, args: Args, result: unknown, before?: ProbeResult): Contract | null;
   /** The owner/repo (or equivalent scope) a call targets, for allowlists. */
   scopeOf(tool: string, args: Args): string | null;
 }

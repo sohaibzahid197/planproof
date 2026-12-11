@@ -10,7 +10,7 @@ import { getPath } from './jsonpath.ts';
 export const VIRTUAL_NUMBER_BASE = 990000;
 export const VIRTUAL_STRING_PREFIX = 'pp_v_';
 
-export type Transform = 'identity' | 'githubNumberFromUrl';
+export type Transform = 'identity' | 'githubNumberFromUrl' | 'unresolvable';
 
 export interface VirtualEntry {
   value: number | string;
@@ -29,6 +29,7 @@ export class UnresolvableVirtualValue extends Error {
 }
 
 export function applyTransform(transform: Transform, raw: unknown): number | string {
+  if (transform === 'unresolvable') throw new Error('this placeholder has no real value (the tool returns nothing usable)');
   if (transform === 'identity') {
     if (typeof raw === 'number' || typeof raw === 'string') return raw;
     throw new Error(`expected number or string, got ${typeof raw}`);
@@ -40,16 +41,28 @@ export function applyTransform(transform: Transform, raw: unknown): number | str
   return Number(m[1]);
 }
 
+/** Random per-session base for virtual numbers: 7 digits, so collisions with real text are unlikely and unpredictable. */
+export function randomVirtualBase(): number {
+  return 9_100_000 + Math.floor(Math.random() * 800) * 1000;
+}
+
 export class VirtualRegistry {
   private next = 1;
+  private readonly base: number;
   private readonly entries = new Map<string, VirtualEntry>();
+  /** Steps whose placeholders must no longer be used (superseded plan versions). */
+  private readonly dead = new Set<string>();
+
+  constructor(base: number = VIRTUAL_NUMBER_BASE) {
+    this.base = base;
+  }
 
   private key(v: number | string): string {
     return `${typeof v}:${String(v)}`;
   }
 
   allocNumber(stepId: string, path: string, transform: Transform = 'identity'): number {
-    const value = VIRTUAL_NUMBER_BASE + this.next++;
+    const value = this.base + this.next++;
     this.entries.set(this.key(value), { value, stepId, path, transform });
     return value;
   }
@@ -77,14 +90,23 @@ export class VirtualRegistry {
     return this.all().filter((e) => e.stepId === stepId);
   }
 
-  toJSON(): { next: number; entries: VirtualEntry[] } {
-    return { next: this.next, entries: this.all() };
+  markDead(stepIds: Iterable<string>): void {
+    for (const id of stepIds) this.dead.add(id);
   }
 
-  static fromJSON(data: { next: number; entries: VirtualEntry[] }): VirtualRegistry {
-    const r = new VirtualRegistry();
+  isDead(stepId: string): boolean {
+    return this.dead.has(stepId);
+  }
+
+  toJSON(): { next: number; base: number; entries: VirtualEntry[]; dead: string[] } {
+    return { next: this.next, base: this.base, entries: this.all(), dead: [...this.dead] };
+  }
+
+  static fromJSON(data: { next: number; base?: number; entries: VirtualEntry[]; dead?: string[] }): VirtualRegistry {
+    const r = new VirtualRegistry(data.base ?? VIRTUAL_NUMBER_BASE);
     r.next = data.next;
     for (const e of data.entries) r.entries.set(r.key(e.value), e);
+    for (const d of data.dead ?? []) r.dead.add(d);
     return r;
   }
 
@@ -116,6 +138,8 @@ export class VirtualRegistry {
    */
   resolve<T>(value: T, realResults: Map<string, unknown>): T {
     const realOf = (e: VirtualEntry): number | string => {
+      if (this.dead.has(e.stepId)) throw new UnresolvableVirtualValue(e.value, `step ${e.stepId} belongs to a superseded plan`);
+      if (e.transform === 'unresolvable') throw new UnresolvableVirtualValue(e.value, 'the producing tool returns no usable value');
       if (!realResults.has(e.stepId)) {
         throw new UnresolvableVirtualValue(e.value, `step ${e.stepId} has no real result`);
       }

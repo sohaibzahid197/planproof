@@ -60,7 +60,7 @@ describe('engine: release-day flow against a fake GitHub', () => {
     const { num, url } = await planReleaseDay();
     expect(JSON.stringify([...gh.issues.values()])).toBe(before);
     expect(gh.calls.every((c) => ['list_issues', 'issue_read', 'get_file_contents', 'get_label'].includes(c.name))).toBe(true);
-    expect(String(num)).toMatch(/^9900\d\d$/);
+    expect(num).toBeGreaterThan(9_000_000); // random 7-digit per-session placeholder
     expect(url).toMatch(new RegExp(`issues/${num}$`));
     const s = engine.getSession(sid).state;
     expect(s.steps).toHaveLength(10);
@@ -79,7 +79,7 @@ describe('engine: release-day flow against a fake GitHub', () => {
     const s = engine.getSession(sid).state;
     const sec = s.steps.filter((x) => x.args.issue_number === 4).map((x) => x.id);
     const ticked = s.steps.map((x) => x.id).filter((id) => !sec.includes(id));
-    const { approved } = engine.approve(sid, ticked, 'tester');
+    const { approved } = await engine.approve(sid, ticked, 'tester');
     expect(approved).toHaveLength(8);
 
     // Someone comments on #3 after approval -> drift.
@@ -99,17 +99,18 @@ describe('engine: release-day flow against a fake GitHub', () => {
     // Virtual number resolved to the real issue number in the changelog.
     const realTracking = [...gh.issues.values()].find((i) => i.title === 'v2.0 release tracking')!;
     expect(gh.files.get('release/2.0:CHANGELOG.md')).toContain(`Tracking: #${realTracking.number} (https://github.com/o/r/issues/${realTracking.number})`);
-    expect(gh.files.get('release/2.0:CHANGELOG.md')).not.toMatch(/9900\d\d/);
+    expect(engine.getSession(sid).registry.findDependencies(gh.files.get('release/2.0:CHANGELOG.md')).size).toBe(0);
 
     expect(gh.issues.get(1)!.state).toBe('closed');
     expect(gh.issues.get(3)!.state).toBe('open'); // stale -> not applied
     expect(gh.issues.get(4)!.state).toBe('open'); // rejected
     expect(after.steps.find((x) => x.id === dropped.id)!.verification?.status).toBe('failed'); // fault caught
-    expect(after.status).toBe('partially_applied'); // 2 approved steps on #3 were skipped as stale
+    expect(after.status).toBe('needs_attention'); // a verification failed (the dropped write)
 
     // Retry the dropped step for real.
     const retried = await engine.retryStep(sid, dropped.id);
     expect(retried.verification?.status).toBe('verified');
+    expect(engine.getSession(sid).state.status).toBe('partially_applied'); // all ran steps verified; #3 steps skipped as stale
 
     // Claim audit on the plan summary: "Closed 4 issues" -> contradicted (2 verified).
     const summary = s.reports.find((r) => r.source === 'plan_summary')!;
@@ -134,7 +135,7 @@ describe('engine: release-day flow against a fake GitHub', () => {
     await planReleaseDay();
     engine.submitPlan(engine.getSession(sid), 'x');
     const s = engine.getSession(sid).state;
-    engine.approve(sid, s.steps.map((x) => x.id));
+    await engine.approve(sid, s.steps.map((x) => x.id));
     s.steps[0]!.args.body = 'tampered';
     await expect(engine.apply(sid)).rejects.toThrow(/hash mismatch/);
   });

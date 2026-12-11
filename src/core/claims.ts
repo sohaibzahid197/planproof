@@ -56,7 +56,11 @@ function isFileStep(s: EvidenceStep): boolean {
 function matchesTarget(s: EvidenceStep, target: string): boolean {
   const t = target.replace(/^#/, '').toLowerCase();
   const keys = s.classification.resourceKeys.join(' ').toLowerCase();
-  if (/^\d+$/.test(t)) return keys.includes(`#issue:${t}`) || keys.includes(`#pr:${t}`);
+  if (/^\d+$/.test(t)) {
+    // Exact resource match: "#1" must not match "#10".
+    const re = new RegExp(`#(?:issue|pr):${t}(?:/|$)`);
+    return s.classification.resourceKeys.some((k) => re.test(k));
+  }
   const argText = JSON.stringify(s.args).toLowerCase();
   return keys.includes(t) || argText.includes(t);
 }

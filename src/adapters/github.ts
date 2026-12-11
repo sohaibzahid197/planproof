@@ -2,7 +2,7 @@
 // Tools are multiplexed by a `method` argument and carry no destructiveHint,
 // so risk is classified per call from its arguments.
 
-import type { Contract, ReadFact, ServerAdapter, SimulatedResult } from '../core/adapter.ts';
+import type { Contract, ProbeCall, ProbeResult, ReadFact, ServerAdapter, SimulatedResult } from '../core/adapter.ts';
 import { hashValue } from '../core/hash.ts';
 import type { Args, CallFacts, Effect, Risk } from '../core/types.ts';
 import type { VirtualRegistry } from '../core/virtual.ts';
@@ -88,6 +88,31 @@ export class GitHubAdapter implements ServerAdapter {
   readonly server: string;
   constructor(server = 'github') {
     this.server = server;
+  }
+
+  canonicalRead(resourceKey: string): ProbeCall | null {
+    const m = /^github:([^/]+)\/([^#]+)#(issue|label|file|pr):(.+)$/.exec(resourceKey);
+    if (!m) return null;
+    const [, owner, repo, kind, rest] = m as unknown as [string, string, string, string, string];
+    if (kind === 'issue') {
+      if (!/^\d+$/.test(rest)) return null; // sub-resources (comments/labels) are covered by the issue read
+      return { tool: 'issue_read', args: { owner, repo, method: 'get', issue_number: Number(rest) } };
+    }
+    if (kind === 'label') return { tool: 'get_label', args: { owner, repo, name: rest } };
+    if (kind === 'pr') return { tool: 'pull_request_read', args: { owner, repo, method: 'get', pullNumber: Number(rest) } };
+    const idx = rest.indexOf(':');
+    return { tool: 'get_file_contents', args: { owner, repo, ref: rest.slice(0, idx), path: rest.slice(idx + 1) } };
+  }
+
+  preWriteProbe(tool: string, args: Args): ProbeCall | null {
+    if (tool === 'add_issue_comment' && args.body !== undefined) {
+      return { tool: 'issue_read', args: { owner: args.owner, repo: args.repo, method: 'get_comments', issue_number: args.issue_number, perPage: 100 } };
+    }
+    return null;
+  }
+
+  isNotFound(probe: ProbeResult): boolean {
+    return probe.isError && /not ?found|404|could not resolve|does not exist/i.test(probe.text);
   }
 
   scopeOf(_tool: string, args: Args): string | null {
@@ -233,7 +258,7 @@ export class GitHubAdapter implements ServerAdapter {
     return [];
   }
 
-  contract(tool: string, args: Args, result: unknown): Contract | null {
+  contract(tool: string, args: Args, result: unknown, before?: ProbeResult): Contract | null {
     const base = { owner: args.owner, repo: args.repo };
     const issueOf = (probe: { value: unknown }) => issueFromResult(probe.value);
     if (tool === 'issue_write' && str(args.method) === 'create') {
@@ -285,16 +310,21 @@ export class GitHubAdapter implements ServerAdapter {
     if (tool === 'add_issue_comment' && args.body !== undefined) {
       const n = args.issue_number;
       const wantId = str((result as { id?: unknown } | null)?.id);
+      const listOf = (v: unknown) =>
+        ((Array.isArray(v) ? v : ((v as { comments?: unknown[] } | null)?.comments ?? [])) as Record<string, unknown>[]);
+      const beforeIds = new Set(before && !before.isError ? listOf(before.value).map((c) => str(c.id)) : []);
       return {
-        description: `comment exists on #${str(n)}`,
+        description: wantId ? `comment ${wantId} exists on #${str(n)}` : `a new comment with the planned text exists on #${str(n)}`,
         probe: { tool: 'issue_read', args: { ...base, method: 'get_comments', issue_number: n, perPage: 100 } },
         check: (p) => {
           if (p.isError) return [`get_comments failed: ${p.text.slice(0, 200)}`];
-          const list = Array.isArray(p.value) ? p.value : (p.value as { comments?: unknown[] } | null)?.comments ?? [];
-          const found = (list as Record<string, unknown>[]).some(
-            (c) => (wantId && str(c.id) === wantId) || str(c.body).trim() === str(args.body).trim(),
-          );
-          return found ? [] : [`no comment with this body/id found on #${str(n)}`];
+          const list = listOf(p.value);
+          // With an id from the write, only that id counts (an older identical comment must not verify).
+          if (wantId) return list.some((c) => str(c.id) === wantId) ? [] : [`comment ${wantId} not found on #${str(n)}`];
+          // Without an id (e.g. the call timed out), require a comment that did not exist before the write.
+          if (!before || before.isError) return ['cannot attribute the comment: no pre-write snapshot'];
+          const fresh = list.filter((c) => !beforeIds.has(str(c.id)) && str(c.body).trim() === str(args.body).trim());
+          return fresh.length > 0 ? [] : [`no new comment with the planned text on #${str(n)}`];
         },
       };
     }
@@ -305,7 +335,10 @@ export class GitHubAdapter implements ServerAdapter {
         description: method === 'delete' ? `label "${name}" no longer exists` : `label "${name}" exists`,
         probe: { tool: 'get_label', args: { ...base, name } },
         check: (p) => {
-          if (method === 'delete') return p.isError || p.value === null ? [] : [`label "${name}" still exists`];
+          if (method === 'delete') {
+            if (!p.isError) return [`label "${name}" still exists`];
+            return this.isNotFound(p) ? [] : [`could not confirm deletion: ${p.text.slice(0, 120)}`];
+          }
           if (p.isError) return [`label "${name}" not found`];
           const color = str((p.value as { color?: unknown } | null)?.color).toLowerCase();
           if (args.color !== undefined && color && color !== str(args.color).toLowerCase()) return [`color is ${color}, expected ${str(args.color)}`];
@@ -319,10 +352,11 @@ export class GitHubAdapter implements ServerAdapter {
         probe: { tool: 'get_file_contents', args: { ...base, path: args.path, ref: args.branch } },
         check: (p) => {
           if (p.isError) return [`get_file_contents failed: ${p.text.slice(0, 200)}`];
-          const want = str(args.content).trim();
+          const norm = (x: string) => x.replace(/\r\n/g, '\n').replace(/\s+$/, '');
+          const want = norm(str(args.content));
           const obj = p.value && typeof p.value === 'object' ? (p.value as { content?: unknown; text?: unknown }) : null;
           const hay = typeof p.value === 'string' ? p.value : typeof obj?.content === 'string' ? obj.content : typeof obj?.text === 'string' ? obj.text : p.text;
-          return hay.includes(want.slice(0, 200)) ? [] : ['file content does not match the planned content'];
+          return norm(hay) === want ? [] : ['file content does not match the planned content'];
         },
       };
     }

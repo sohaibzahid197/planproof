@@ -69,6 +69,10 @@ export type StepState =
   | 'stale'
   | 'applying'
   | 'applied'
+  /** The call was sent but its outcome is unknown (timeout, connection loss); reconciled by probing. */
+  | 'outcome_unknown'
+  /** Reconciliation proved the effect did not happen. */
+  | 'not_applied'
   | 'failed'
   | 'skipped';
 export type VerificationStatus = 'verified' | 'failed' | 'unverifiable' | 'probe_error' | 'pending';
@@ -87,6 +91,8 @@ export interface PlanStep {
   decisionReason?: string;
   state: StepState;
   realResult?: unknown;
+  /** State captured right before the write (passed to the verification contract). */
+  preState?: { value: unknown; isError: boolean; text: string };
   resolvedArgs?: Args;
   error?: string;
   verification?: { status: VerificationStatus; detail?: unknown };

@@ -7,6 +7,17 @@
 | **Method** | Line-by-line review, then an adversarial test for each finding (`test/adversarial.test.ts`). Every finding marked *Confirmed* has a test that asserts the **secure** behaviour and currently **fails on that assertion**: we ran each one as a normal test and checked that it fails on the security check, not on a setup error |
 | **Dependencies** | `npm audit --omit=dev`: 0 known vulnerabilities. Seven direct packages (MCP SDK 1.32.2, Anthropic SDK 1.20.0, canonicalize, yaml; dev: typescript, vitest, @types/node). No database or HTTP framework dependency |
 
+## Fix status (Dec 11, ~23:00 PKT)
+
+- **Fixed and verified by tests:** 19 of the 20 confirmed findings, plus M5, M8 and L1.
+  - Each former `it.fails` test now passes as a normal test.
+  - 11 follow-up attack tests were added (group K in the suite).
+- **Totals:** 82 tests pass (44 adversarial), with no expected-fail tests left.
+- **Still open:**
+  - **C3** (reviewer authentication) and the **H7 wiring** belong to the HTTP/MCP layer, built next with these tests.
+  - **M10** (verify through REST) and **L2–L5**.
+- **Still not proven on real GitHub:** everything above was tested against the in-memory fake.
+
 ## Honesty notes
 
 - **No real GitHub yet.** All functional evidence so far comes from an in-memory fake GitHub (`test/fake-github.ts`). It proves the logic, **not** real GitHub behaviour. Real-GitHub verification is blocked until the sandbox token exists. The exact response shapes of the GitHub MCP server (spike S1) are unverified, and several findings depend on them (H3c).
@@ -17,28 +28,28 @@
 
 | ID | Severity | Title | Status | Test |
 |---|---|---|---|---|
-| C1 | **Critical** | Execution does not enforce the signed approval | Confirmed | B-02, B-03 |
-| C2 | **Critical** | Proof bundles are self-certifying (key not pinned; key ephemeral) | Confirmed | H-02 |
-| C3 | **Critical** | Approval channel has no authentication or authorization (design) | Not built yet | T-HTTP-01 (to add) |
-| H1 | High | Ambiguous outcomes are treated as failures, and retry can duplicate writes | Confirmed | C-03 |
-| H2 | High | Verification false positives (label delete; matching comment by body) | Confirmed | D-02, D-03 |
-| H3 | High | Drift: apply never re-checks; unread resources unchecked; field intersection can hide changes | Confirmed (a, b); needs real data (c) | E-02, E-03 |
-| H4 | High | Security policy only fires if the agent happened to read the issue | Confirmed | F-02 |
-| H5 | High | Step ids reused across plan versions, so old placeholders resolve to new steps | Confirmed | G-03 |
-| H6 | High | Final status says "applied" even when verification failed | Confirmed | D-04 |
-| H7 | High | One write-capable upstream connection is used for planning reads (no defense in depth) | Design | T-ARCH-01 (to add) |
-| M1 | Medium | Approvals never expire | Confirmed | B-05 |
-| M2 | Medium | Approval not bound to the plan hash the reviewer saw | Confirmed | B-04 |
-| M3 | Medium | Generic placeholder token `⟨pp:sN⟩` can be sent literally | Confirmed | G-04 |
-| M4 | Medium | Placeholder values are predictable and identical across sessions | Confirmed | G-05 |
-| M5 | Medium | Tool-definition pinning compares against a cached tool list | Code review | T-M5 (to add) |
-| M6 | Medium | Claim matcher: "#1" matches evidence about #10–#19 | Confirmed | I-01 |
-| M7 | Medium | Bundles can end with an unsigned tail | Confirmed | H-03 |
-| M8 | Medium | Crash during apply leaves the session stuck in `applying`, with no reconciliation | Code review | T-M8 (to add) |
-| M9 | Medium | No limits on plan size (or, later, request rates) | Confirmed | J-01 |
+| C1 | **Critical** | Execution does not enforce the signed approval | ✅ **Fixed** | B-02, B-03, T-C1-a, T-C1-b |
+| C2 | **Critical** | Proof bundles are self-certifying (key not pinned; key ephemeral) | ✅ **Fixed** (verifier pinning + keyId); key persistence lands with the CLI | H-02, T-C2-a |
+| C3 | **Critical** | Approval channel has no authentication or authorization (design) | ⏳ Built into the HTTP layer (next) | T-HTTP-01 (with HTTP layer) |
+| H1 | High | Ambiguous outcomes are treated as failures, and retry can duplicate writes | ✅ Fixed | C-03, T-H1-b, T-H1-c |
+| H2 | High | Verification false positives (label delete; matching comment by body) | ✅ Fixed | D-02, D-03 |
+| H3 | High | Drift: apply never re-checks; unread resources unchecked; field intersection can hide changes | ✅ Fixed (a, b, d); (c) mitigated by canonical snapshots; to re-test on real GitHub shapes | E-02, E-03, T-H3-d |
+| H4 | High | Security policy only fires if the agent happened to read the issue | ✅ Fixed (fail-closed) | F-02, T-H4-b |
+| H5 | High | Step ids reused across plan versions, so old placeholders resolve to new steps | ✅ Fixed | G-03 |
+| H6 | High | Final status says "applied" even when verification failed | ✅ Fixed | D-04 |
+| H7 | High | One write-capable upstream connection is used for planning reads (no defense in depth) | ✅ Engine supports separate read/write upstreams; wiring a read-only GitHub connection lands with `serve` | T-H7 |
+| M1 | Medium | Approvals never expire | ✅ Fixed (30 min default) | B-05 |
+| M2 | Medium | Approval not bound to the plan hash the reviewer saw | ✅ Fixed | B-04 |
+| M3 | Medium | Generic placeholder token `⟨pp:sN⟩` can be sent literally | ✅ Fixed | G-04 |
+| M4 | Medium | Placeholder values are predictable and identical across sessions | ✅ Fixed (random 7-digit base per session) | G-05 |
+| M5 | Medium | Tool-definition pinning compares against a cached tool list | ✅ Fixed | T-M5 |
+| M6 | Medium | Claim matcher: "#1" matches evidence about #10–#19 | ✅ Fixed | I-01 |
+| M7 | Medium | Bundles can end with an unsigned tail | ✅ Fixed | H-03, T-C2-a |
+| M8 | Medium | Crash during apply leaves the session stuck in `applying`, with no reconciliation | ✅ Fixed (marked outcome_unknown, never re-sent) | T-M8 |
+| M9 | Medium | No limits on plan size (or, later, request rates) | ✅ Plan size fixed; rate limits with HTTP layer | J-01 |
 | M10 | Medium | Verification reuses the same MCP server and credential as the write | Design | — |
-| M11 | Medium | File verification compares only the first 200 characters | Confirmed | D-05 |
-| L1 | Low | Approving zero steps leads to "applied" | Confirmed | B-06 |
+| M11 | Medium | File verification compares only the first 200 characters | ✅ Fixed | D-05 |
+| L1 | Low | Approving zero steps leads to "applied" | ✅ Fixed | B-06 |
 | L2 | Low | Fault injection must be impossible in the public deployment | Config | T-L2 (to add) |
 | L3 | Low | Reads aren't allowlisted (relies on PAT scope) | Code review | — |
 | L4 | Low | Ledger timestamps are self-asserted | Design | — |

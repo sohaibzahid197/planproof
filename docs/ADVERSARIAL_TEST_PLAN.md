@@ -12,7 +12,17 @@
   - **Never weaken an assertion to go green.**
 - Mocked GitHub (`test/fake-github.ts`) proves logic only. Real-GitHub behaviour is tested separately (§3) and is never claimed from mocks.
 
-## 1. Current suite (Dec 11, 21:50 PKT): 13 hold, 20 confirmed vulnerabilities
+## Update (Dec 11, ~23:00 PKT)
+
+- All 20 confirmed vulnerabilities are **fixed**; their tests now pass as normal tests.
+- 11 follow-up attack tests were added:
+  - T-C1-a, T-C1-b, T-C2-a
+  - T-H1-b, T-H1-c, T-H3-d, T-H4-b, T-H7
+  - T-M5, T-M8, T-INJ-01
+- The suite now has **44 adversarial tests, all green**.
+- Remaining from §2: T-HTTP-01 and T-HTTP-02 (with the HTTP layer), T-H3-c (real GitHub shapes), T-L2.
+
+## 1. Original suite (Dec 11, 21:50 PKT): 13 hold, 20 confirmed vulnerabilities
 
 | Group | Holds | Vulnerable (finding) |
 |---|---|---|
