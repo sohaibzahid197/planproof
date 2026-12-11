@@ -12,7 +12,7 @@
   - **Never weaken an assertion to go green.**
 - Mocked GitHub (`test/fake-github.ts`) proves logic only. Real-GitHub behaviour is tested separately (§3) and is never claimed from mocks.
 
-## Update (Dec 11, ~23:00 PKT)
+## Update (Dec 11, ~22:15 PKT)
 
 - All 20 confirmed vulnerabilities are **fixed**; their tests now pass as normal tests.
 - 11 follow-up attack tests were added:

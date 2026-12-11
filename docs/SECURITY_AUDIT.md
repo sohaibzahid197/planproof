@@ -7,7 +7,7 @@
 | **Method** | Line-by-line review, then an adversarial test for each finding (`test/adversarial.test.ts`). Every finding marked *Confirmed* has a test that asserts the **secure** behaviour and currently **fails on that assertion**: we ran each one as a normal test and checked that it fails on the security check, not on a setup error |
 | **Dependencies** | `npm audit --omit=dev`: 0 known vulnerabilities. Seven direct packages (MCP SDK 1.32.2, Anthropic SDK 1.20.0, canonicalize, yaml; dev: typescript, vitest, @types/node). No database or HTTP framework dependency |
 
-## Fix status (Dec 11, ~23:00 PKT)
+## Fix status (Dec 11, ~22:15 PKT)
 
 - **Fixed and verified by tests:** 19 of the 20 confirmed findings, plus M5, M8 and L1.
   - Each former `it.fails` test now passes as a normal test.
