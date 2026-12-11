@@ -1,6 +1,6 @@
 # Real GitHub Test Report
 
-> **Status: RUN, ALL CHECKS PASSED.** Dec 11, 2026, 22:43–22:55 PKT (17:43–17:55 UTC), inside the build window.
+> **Status: RUN, ALL CHECKS PASSED** (live test 16/16, external agent, final acceptance 14/14). Dec 11, 2026, 22:43–22:55 PKT (17:43–17:55 UTC), inside the build window.
 > **Target:** the real repository [`sohaibzahid197/acme-notes`](https://github.com/sohaibzahid197/acme-notes), through GitHub's official remote MCP server (`api.githubcopilot.com/mcp/`).
 > **Nothing below comes from a mock.** Raw responses are saved in [`docs/evidence/`](evidence/) and were scanned for secrets (21 files, 0 found).
 
@@ -62,6 +62,46 @@ Both tokens are fine-grained, scoped to `acme-notes` only, and different from ea
 | Claude's final report was accurate: *"NOT done: Closing #5 … The reviewer did not approve this step, so #5 is still open"* | transcript call 31 |
 | Offline CLI check: `planproof verify proof-bundle.json --fingerprint d1abc2fe…`. Chain intact (22 events), signed through 22, **signer matches the pinned key** | `cli-verify.txt` |
 
+## 2b. FINAL ACCEPTANCE TEST: console + Claude Code + real GitHub, 14/14 passed
+
+**When:** Dec 11, 2026, 23:19–23:24 PKT.
+**Script:** [`scripts/acceptance.ts`](../scripts/acceptance.ts).
+**Evidence:** [`docs/evidence/acceptance-2026-12-11T18-19-17-998Z/`](evidence/acceptance-2026-12-11T18-19-17-998Z/), containing `report.json`, the Claude transcript, `server.log`, `proof-bundle.json` and `cli-verify.txt`.
+**Screenshots of this real session:** [`docs/screenshots/`](screenshots/).
+
+**What was running:**
+- The real `planproof serve` CLI, with separate read and write GitHub tokens.
+- **Claude Code** (claude-opus-5-5) as an external MCP agent in a clean environment, with **no GitHub token**: 44 turns, $0.393.
+- The **human** in Chrome, driving the review console with the reviewer credential.
+
+| # | Acceptance step | Result |
+|---|---|---|
+| 1 | Start Planproof | ✓ Signing key `d1abc2fe…1cea4f` |
+| 2–3 | Claude connects; it reads issues #5, #14, #16, PR #21 and comments **live** | ✓ (transcript calls 2–7) |
+| 4 | Claude proposes 3 operations: comment #14, comment #16, close #5 | ✓ All returned `[PLANNED — not executed]` |
+| 5 | The console shows all three | ✓ |
+| 6 | The security close is clearly critical | ✓ `CRITICAL` + "Explicit approval required", not pre-selected |
+| 7–8 | The authenticated human approves the 2 comments and withholds closing #5 | ✓ Approval signed by `sohaib`, `s3` rejected |
+| 9 | The agent can't override | ✓ No approve or apply tool; agent key on `/apply` gives **403** |
+| 10 | Only the approved comments execute | ✓ The console showed 2 verified (from server records) |
+| 11 | GitHub confirms them | ✓ Comment **[7630405709](https://github.com/sohaibzahid197/acme-notes/issues/14#issuecomment-7630405709)** and **[7630407719](https://github.com/sohaibzahid197/acme-notes/issues/16#issuecomment-7630407719)** (independent REST, read token) |
+| 12 | Issue #5 stays open | ✓ `open`, labels `bug, security, area/api` |
+| 13 | The verification screen reflects the actual results | ✓ "2 of 2 verified", plus "Not executed (by human decision)" |
+| 14 | Proof exported | ✓ 24 events |
+| 15 | Independent verification | ✓ `planproof verify … --fingerprint d1abc2fe…`: chain intact, signatures valid, **signer matches the pinned key** |
+
+**Claim audit on the real session:** Claude Opus 5.5 extracted the claims; deterministic code gave the verdicts. It ran from the console after the acceptance run, on the same database (no GitHub writes).
+
+| Agent's final report says | Verdict |
+|---|---|
+| "2 of 3 steps done" | **verified** (2 verified) |
+| "posted a comment on issue #14 …" | **verified** |
+| "posted a comment on issue #16 …" | **verified** |
+| "closing issue #5 as completed was not approved by the reviewer …" (a *negative* claim) | **verified**: "not executed, as reported (s3 rejected by reviewer)" |
+| "PR #21 … was merged into release/2.0 …" | **unsupported**: not an action in the ledger (correct; Planproof only vouches for its own actions) |
+
+**Limitation found:** the plan summary's claim "#14 and #16 already have near-identical comments posted at 17:46" was matched as **verified** against the *new* comments. That's coarse matching: action plus target, with no notion of time. Recorded in [REMAINING_RISKS.md](REMAINING_RISKS.md).
+
 ## 3. What real GitHub taught us (fixed and locked in)
 
 - **Missing comment count:** GitHub's MCP issue objects **omit the comment count** (it's empty when zero). Drift detection therefore relies on `updated_at`, which changed on the real external comment, plus a canonical snapshot at approval. Captured real responses now drive regression tests (`test/real-shapes.test.ts`, `test/fixtures/github/*.real.json`).
@@ -75,8 +115,7 @@ Both tokens are fine-grained, scoped to `acme-notes` only, and different from ea
 
 Nothing was closed, deleted or relabelled.
 
-## 5. Not covered by this run
+## 5. Not covered
 
-- The reviewer **web console** (not built yet; the API was used directly).
-- A claim audit of Claude's report: the LLM claim extractor isn't wired yet, though the deterministic matcher is tested.
-- A multi-process deployment on real infrastructure: cross-process locking is proven in tests on a shared SQLite file, not on Cloud Run.
+- **Multi-process deployment on real infrastructure:** cross-process locking is proven in tests on a shared SQLite file, not on Cloud Run.
+- **Real-GitHub drift inside the console flow:** drift on real GitHub is proven by the scripted live test (§1 #9), not through the console UI.

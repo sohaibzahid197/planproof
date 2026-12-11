@@ -15,4 +15,5 @@ These risks remain even after every finding in `SECURITY_AUDIT.md` is fixed. The
 | R9 | **Public demo abuse** | Anyone can run the demo | Sandbox-only allowlist, PAT scoped to one repo, caps, rate limits, nightly reset, chaos disabled |
 | R10 | **Single process holds every role** | A hackathon deployment is one container | Roles separated by credentials (read vs write upstream, agent vs reviewer secrets) and by signed tokens. Splitting into separate services is a production roadmap item |
 | R11 | **MCP spec and SDK drift** (built on 2025-11-25; 2026-07-28 exists) | The SDK doesn't support 2026-07-28 yet | Pinned SDK; migration on the roadmap |
-| R12 | **Real-GitHub response shapes** differ from the fake | Not yet observed | Spike S1 fixtures; tests rerun on real shapes before any claim |
+| R13 | **Claim audit is coarse**: claims are matched by action + target, without time or identity | A claim about *pre-existing* comments matched the agent's *new* comments (seen in the real acceptance run) | Verdicts link to their evidence so a human can check; future work: match by resource id and timestamp |
+| R12 | **Real-GitHub response shapes** differ from the fake | Observed: real issue objects omit the comment count | Drift relies on `updated_at` and canonical snapshots; regression tests use captured real responses (`test/real-shapes.test.ts`) |

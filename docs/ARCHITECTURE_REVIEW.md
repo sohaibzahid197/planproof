@@ -89,3 +89,16 @@ No module gets rewritten.
 - the live GitHub run (blocked on tokens)
 - the external Claude client run
 - the reviewer console UI
+
+## 6. Phase 3: human review console (Dec 11, night)
+
+The console is static: `console/index.html`, `styles.css`, `lib.js` and `app.js`. It has no framework and no build step, and the HTTP server serves it from a fixed allowlist of files under the existing strict CSP (`default-src 'self'`).
+
+| Concern | Design |
+|---|---|
+| **Authority** | All authority stays on the server. The console only *asks*; the server authenticates, authorizes, enforces critical confirmation (`confirmCritical`), validates plan hashes and dependencies, executes and verifies |
+| **Untrusted text** | Agent and GitHub text is rendered with `textContent` only; the browser test checks that injected `<img onerror>` and `<script>` don't execute |
+| **Status integrity** | Step statuses come from the server's `stepStatus()`; an unknown or unverified outcome can't be displayed as success (unit-tested) |
+| **Proof** | Verified twice: in the browser (WebCrypto Ed25519, SHA-256, canonical JSON, pinned to the published fingerprint) and on the server (`/api/verify`) |
+| **New endpoints** | `/api/overview`, `/api/activity`, `reject-plan`, `check-drift`, `explain` and `audit` (advisory AI), `/.well-known/planproof-key.pem` |
+| **AI helpers** (`src/gateway/ai.ts`) | Explain plans and extract claims with Claude Opus 5.5 (structured output, refusal fallback). They never approve or verify; claim verdicts come from `core/claims.ts` |

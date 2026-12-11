@@ -639,7 +639,7 @@ function viewReview(d, reload) {
           h('div', { class: 'k' }, 'Required by'),
           h('div', {}, (dependents.get(x.id) || []).length ? dependents.get(x.id).map((dId) => h('span', { class: 'hash', style: 'margin-right:6px' }, dId)) : h('span', { class: 'muted' }, 'nothing')),
           h('div', { class: 'k' }, 'Still valid'),
-          h('div', {}, staleIds.has(x.id) ? h('span', { class: 'chip warn' }, 'Changed since planning: will not run') : drift ? h('span', { class: 'chip success' }, 'Unchanged on GitHub') : h('span', { class: 'muted' }, 'not checked yet (also re-checked automatically before execution)')),
+          h('div', {}, staleIds.has(x.id) ? h('span', { class: 'chip warn' }, 'Changed since planning: will not run') : x.state === 'applied' ? h('span', { class: 'chip success' }, 'Re-checked against GitHub just before it ran') : x.decision !== 'pending' && !reviewing ? h('span', { class: 'muted' }, 'not applicable (not executed)') : drift ? h('span', { class: 'chip success' }, 'Unchanged on GitHub') : h('span', { class: 'muted' }, 'not checked yet (also re-checked automatically before execution)')),
         ),
         before || after
           ? h(
