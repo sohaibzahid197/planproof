@@ -126,3 +126,18 @@ describe('import-recorded (CLI)', () => {
     s.close();
   });
 });
+
+describe('single-writer SQLite (exclusive lock)', () => {
+  it('while the app holds the database, a second process cannot write to it', () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'pp-excl-')), 'x.db');
+    const app = new Store(path, { exclusive: true });
+    app.set('k', 'v1'); // the first write takes and keeps the lock
+    const script = `const {DatabaseSync}=require('node:sqlite');const d=new DatabaseSync(${JSON.stringify(path)});d.exec('PRAGMA busy_timeout=200');try{d.exec("INSERT INTO kv(k,v) VALUES('x','y')");console.log('WROTE')}catch(e){console.log('BLOCKED '+e.message)}`;
+    const r = spawnSync(process.execPath, ['-e', script], { encoding: 'utf8' });
+    expect(r.stdout).toMatch(/BLOCKED .*locked/);
+    expect(app.get('k')).toBe('v1');
+    app.set('k', 'v2');
+    expect(app.get('k')).toBe('v2');
+    app.close();
+  });
+});

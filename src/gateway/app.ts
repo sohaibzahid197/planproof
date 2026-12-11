@@ -77,7 +77,7 @@ export interface App {
 }
 
 export async function createApp(cfg: Config, overrides: AppOverrides = {}): Promise<App> {
-  const store = new Store(cfg.dbPath);
+  const store = new Store(cfg.dbPath, { exclusive: cfg.sqliteExclusive });
   const signer = loadOrCreateSigner(store, cfg.signingKeyPem);
 
   let read = overrides.read;
@@ -123,6 +123,8 @@ export async function createApp(cfg: Config, overrides: AppOverrides = {}): Prom
     reviewers: cfg.reviewers,
     viewers: cfg.viewers,
     trustProxy: cfg.trustProxy,
+    mcpLocalOnly: cfg.mcpLocalOnly,
+    localPort: cfg.port,
     production: cfg.production,
     reviewerSessions: new ReviewerSessions(store, cfg.reviewerSessionTtlMs, overrides.now ? () => overrides.now!().getTime() : Date.now),
     signer,

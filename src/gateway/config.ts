@@ -38,8 +38,12 @@ export interface Config {
   reviewers: KeyRing;
   /** Read-only accounts (e.g. hackathon judges). Optional. */
   viewers: KeyRing;
-  /** Trust X-Forwarded-For from a local reverse proxy (Caddy) for per-client rate limits. */
+  /** Trust X-Forwarded-For from a local reverse proxy / tunnel for per-client rate limits. */
   trustProxy: boolean;
+  /** Hold SQLite's exclusive lock: this process is the only possible writer. */
+  sqliteExclusive: boolean;
+  /** Serve /mcp only to requests addressed to localhost that did not come through Cloudflare. */
+  mcpLocalOnly: boolean;
   reviewerSessionTtlMs: number;
   approvalTtlMs: number;
   chaosEnabled: boolean;
@@ -117,6 +121,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     reviewers,
     viewers,
     trustProxy: env.PLANPROOF_TRUST_PROXY === '1',
+    sqliteExclusive: env.PLANPROOF_SQLITE_EXCLUSIVE === '1',
+    mcpLocalOnly: env.PLANPROOF_MCP_LOCAL_ONLY === '1',
     reviewerSessionTtlMs: Number(env.PLANPROOF_REVIEWER_SESSION_TTL_MS ?? 8 * 3600_000),
     approvalTtlMs: Number(env.PLANPROOF_APPROVAL_TTL_MS ?? 30 * 60_000),
     chaosEnabled,

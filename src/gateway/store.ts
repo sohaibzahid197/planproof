@@ -21,9 +21,14 @@ export interface SessionStore {
 export class Store implements SessionStore {
   private readonly db: DatabaseSync;
 
-  constructor(path: string) {
+  /**
+   * @param exclusive Hold SQLite's EXCLUSIVE lock for the life of the process: no other process can
+   *   write (single-writer deployments), and WAL needs no shared-memory file (safe on bind mounts).
+   */
+  constructor(path: string, opts: { exclusive?: boolean } = {}) {
     if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true });
     this.db = new DatabaseSync(path);
+    if (opts.exclusive) this.db.exec('PRAGMA locking_mode = EXCLUSIVE;');
     this.db.exec(`
       PRAGMA journal_mode = WAL;
       PRAGMA busy_timeout = 5000;

@@ -14,6 +14,16 @@ const [cmd, ...rest] = process.argv.slice(2);
 
 async function serve() {
   let cfg;
+  // Local deployments: secrets from one read-only file (never on the command line, in the image or in `docker inspect`).
+  if (process.env.PLANPROOF_SECRETS_FILE) {
+    try {
+      process.loadEnvFile(process.env.PLANPROOF_SECRETS_FILE);
+      console.log(JSON.stringify({ msg: 'secrets loaded from file', file: process.env.PLANPROOF_SECRETS_FILE }));
+    } catch (err) {
+      console.error(`Secret loading error: cannot read PLANPROOF_SECRETS_FILE (${(err as NodeJS.ErrnoException).code ?? 'error'})`);
+      process.exit(2);
+    }
+  }
   try {
     const loaded = await loadGcpSecrets(process.env);
     if (loaded.length) console.log(JSON.stringify({ msg: 'secrets loaded from Secret Manager', names: loaded }));

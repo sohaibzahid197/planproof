@@ -679,3 +679,31 @@ describe('Public deployment: abuse controls and headers', () => {
     }
   });
 });
+
+describe('Zero-cost demo: tunnel-facing safeguards', () => {
+  const init = { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 't', version: '1' } } };
+  it('with MCP local-only, the agent endpoint is invisible through the tunnel (Cloudflare headers) but works locally', async () => {
+    const ctx = await start({ env: { PLANPROOF_MCP_LOCAL_ONLY: '1' } });
+    const port = new URL(ctx.base).port;
+    const hdr = { authorization: `Bearer ${ctx.agentKey}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream' };
+    // Through Cloudflare: edge-stamped headers present (a client cannot remove cf-ray)
+    for (const extra of [{ 'cf-ray': 'abc-SIN' }, { 'cf-connecting-ip': '203.0.113.9' }, { 'x-forwarded-for': '203.0.113.9' }] as Record<string, string>[]) {
+      const r = await fetch(`${ctx.base}/mcp`, { method: 'POST', headers: { ...hdr, ...extra }, body: JSON.stringify(init) });
+      expect(r.status).toBe(404);
+    }
+    // Public host name (as the tunnel forwards it) is also refused
+    // (fetch drops a custom Host header, so use node:http to send exactly what the tunnel would)
+    const { request } = await import('node:http');
+    const pubStatus = await new Promise<number>((resolve, reject) => {
+      const r = request({ host: '127.0.0.1', port, path: '/mcp', method: 'POST', headers: { ...hdr, host: 'demo.trycloudflare.com' } }, (res) => {
+        res.resume();
+        resolve(res.statusCode ?? 0);
+      });
+      r.on('error', reject);
+      r.end(JSON.stringify(init));
+    });
+    expect(pubStatus).toBe(404);
+    // Local agent on this machine still works
+    expect((await fetch(`http://127.0.0.1:${port}/mcp`, { method: 'POST', headers: hdr, body: JSON.stringify(init) })).status).toBe(200);
+  });
+});

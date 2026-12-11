@@ -18,6 +18,9 @@ export interface HttpOptions {
   viewers?: KeyRing;
   /** Behind a local reverse proxy: take the client address from the last X-Forwarded-For entry. */
   trustProxy?: boolean;
+  /** Agent endpoint only for local clients (Host localhost/127.0.0.1:<localPort>, no Cloudflare headers). */
+  mcpLocalOnly?: boolean;
+  localPort?: number;
   production?: boolean;
   reviewerSessions: ReviewerSessions;
   signer: Signer;
@@ -153,6 +156,7 @@ function engineError(err: unknown): HttpError {
 export class PlanproofHttp {
   private readonly o: HttpOptions;
   private readonly limiter = new RateLimiter();
+  private boundPort?: number;
   readonly server: HttpServer;
 
   constructor(opts: HttpOptions) {
@@ -181,7 +185,8 @@ export class PlanproofHttp {
     return new Promise((resolve) => {
       this.server.listen(port, host, () => {
         const addr = this.server.address();
-        resolve(typeof addr === 'object' && addr ? addr.port : port);
+        this.boundPort = typeof addr === 'object' && addr ? addr.port : port;
+        resolve(this.boundPort);
       });
     });
   }
@@ -228,6 +233,16 @@ export class PlanproofHttp {
     return { name: session.reviewer, role: session.role };
   }
 
+  /** A request made on this machine directly, not relayed by the public tunnel. */
+  private isLocalRequest(req: IncomingMessage): boolean {
+    const port = this.boundPort || this.o.localPort || 8787;
+    const host = String(req.headers.host ?? '');
+    const viaCloudflare = ['cf-ray', 'cf-connecting-ip', 'cf-visitor', 'x-forwarded-for'].some((h) => req.headers[h] !== undefined);
+    // The container port is published on the Mac's 127.0.0.1 only, so every request comes from this machine;
+    // the tunnel's requests are the ones Cloudflare's edge stamps (cf-ray etc. cannot be removed by a client).
+    return !viaCloudflare && (host === `localhost:${port}` || host === `127.0.0.1:${port}`);
+  }
+
   /** Client address for rate limiting. Behind the local proxy, the proxy writes the real client as the last X-Forwarded-For entry. */
   private clientIp(req: IncomingMessage): string {
     if (this.o.trustProxy) {
@@ -263,6 +278,7 @@ export class PlanproofHttp {
     const method = req.method ?? 'GET';
 
     if (path === '/mcp') {
+      if (this.o.mcpLocalOnly && !this.isLocalRequest(req)) return send(res, 404, { error: 'Not found' });
       this.limit(req, 'mcp');
       const body = await readBody(req, this.o.maxBodyBytes ?? 1_000_000);
       await this.o.mcp.handle(req, res, body);
