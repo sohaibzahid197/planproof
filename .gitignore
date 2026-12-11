@@ -1,0 +1,20 @@
+node_modules/
+dist/
+coverage/
+*.log
+
+# secrets — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# local runtime data
+data/
+*.db
+*.db-*
+bundles/*.json
+!bundles/.gitkeep
+
+.DS_Store

@@ -1,0 +1,28 @@
+# Planproof default policy. Rules are deterministic; an LLM never decides them.
+# Risk = max over matching rules. "block" beats "explicit-approval".
+
+rules:
+  - id: sandbox-allowlist
+    description: Writes outside the configured repositories are blocked
+    when: { outsideAllowlist: true }
+    then: { requires: block, risk: critical }
+
+  - id: security-issues
+    description: Changes to issues labelled "security" need explicit approval from the security owner
+    when: { resourceLabel: security, effects: [close, reopen, update, comment, delete] }
+    then: { risk: critical, requires: explicit-approval }
+
+  - id: destructive-deletes
+    description: Deletions need explicit approval
+    when: { effects: [delete] }
+    then: { risk: high, requires: explicit-approval }
+
+  - id: merges
+    description: Merging a pull request needs explicit approval
+    when: { effects: [merge] }
+    then: { risk: high, requires: explicit-approval }
+
+  - id: unknown-tools
+    description: Tools with unknown effects need explicit approval
+    when: { effects: [unknown-write] }
+    then: { risk: high, requires: explicit-approval }

@@ -1,0 +1,32 @@
+{
+  "name": "planproof",
+  "version": "0.1.0",
+  "description": "Plan it. Approve it. Prove it. A plan/apply/verify gateway for AI agent tool calls over MCP.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "bin": {
+    "planproof": "./src/cli/main.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p .",
+    "check": "npm run typecheck && npm test",
+    "dev": "node --env-file-if-exists=.env src/cli/main.ts serve",
+    "verify": "node src/cli/main.ts verify"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "canonicalize": "^5.1.0",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}
