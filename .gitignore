@@ -21,3 +21,6 @@ bundles/*.json
 
 # local agent credentials for MCP clients
 .planproof/
+
+# browser test artifacts
+test/e2e/artifacts/

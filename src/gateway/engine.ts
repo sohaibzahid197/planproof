@@ -42,7 +42,9 @@ export type SessionStatus =
   | 'partially_applied'
   /** A verification failed, an outcome is unknown, or a write failed after others succeeded. */
   | 'needs_attention'
-  | 'failed';
+  | 'failed'
+  /** The reviewer rejected the whole plan (final). */
+  | 'rejected';
 
 export interface TimelineEntry {
   seq: number;
@@ -664,6 +666,21 @@ export class Engine extends EventEmitter {
     this.save(s);
   }
 
+  /** Reject the entire plan (final): nothing will run; the agent must start a new plan. */
+  rejectPlan(sessionId: string, reason: string, reviewer = 'reviewer'): void {
+    const s = this.getSession(sessionId);
+    if (s.state.status !== 'submitted') throw new Error(`Cannot reject in status ${s.state.status}`);
+    for (const st of s.state.steps) {
+      st.decision = 'rejected';
+      st.decisionReason = `plan rejected by ${reviewer}`;
+    }
+    s.state.status = 'rejected';
+    s.state.feedback = reason;
+    this.append(s, 'plan.rejected', { version: s.state.planVersion, reviewer, reason, steps: s.state.steps.map((x) => x.id) });
+    s.ledger.checkpoint(this.opts.signer, 'plan.rejected');
+    this.save(s);
+  }
+
   /**
    * Human approval. `expectedPlanHash` must equal the submitted plan hash the reviewer was shown.
    * Snapshots every resource the approved steps touch and signs an approval token.
@@ -1015,7 +1032,7 @@ export class Engine extends EventEmitter {
       if (status === 'verified') break;
       if (attempt === 0) await new Promise((r) => setTimeout(r, this.opts.probeRetryMs ?? 1500));
     }
-    step.verification = { status, detail: { contract: contract.description, probe: contract.probe, failures } };
+    step.verification = { status, detail: { contract: contract.description, probe: contract.probe, failures, checkedAt: this.now().toISOString() } };
     this.append(s, 'step.verified', { stepId: step.id, status, contract: contract.description, failures });
     this.save(s);
   }
@@ -1126,6 +1143,9 @@ export class Engine extends EventEmitter {
     const base = { status: s.state.status, planVersion: s.state.planVersion };
     if (s.state.status === 'changes_requested') {
       return { ...base, feedback: s.state.feedback, next: 'Revise your plan using this feedback: stage the corrected changes, then call planproof_submit_plan again.' };
+    }
+    if (s.state.status === 'rejected') {
+      return { ...base, reason: s.state.feedback, next: 'The reviewer rejected the whole plan. Nothing was executed. Do not retry these changes.' };
     }
     if (s.state.status === 'submitted') return { ...base, next: 'Waiting for the human reviewer.' };
     return {

@@ -1,9 +1,12 @@
 // HTTP server: /mcp for agents, /api for human reviewers, plus public proof verification.
 // Every reviewer endpoint requires a reviewer identity; agent credentials are refused.
 
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type Server as HttpServer, type ServerResponse } from 'node:http';
+import { extname, join } from 'node:path';
 import { AGENT_PREFIX, bearer, parseCookies, type KeyRing, type ReviewerSessions, safeEqual, SESSION_COOKIE } from './auth.ts';
-import type { Engine, SessionState } from './engine.ts';
+import type { Engine, SessionState, TimelineEntry } from './engine.ts';
+import type { PlanStep } from '../core/types.ts';
 import type { McpGateway } from './mcp.ts';
 import { verifyBundle, type ProofBundle, type Signer } from '../core/ledger.ts';
 
@@ -14,14 +17,44 @@ export interface HttpOptions {
   reviewerSessions: ReviewerSessions;
   signer: Signer;
   publicOrigin: string;
+  /** Hosts this server answers as (shared with MCP DNS-rebinding protection). */
+  allowedHosts?: string[];
   secureCookies: boolean;
   chaosEnabled: boolean;
   /** Secret values that must never appear in logs. */
   secrets: string[];
   log?: (line: Record<string, unknown>) => void;
   maxBodyBytes?: number;
-  staticHandler?: (req: IncomingMessage, res: ServerResponse) => boolean;
+  /** Directory with the reviewer console (index.html, *.js, *.css). */
+  consoleDir?: string;
+  /** Optional AI helpers (advisory only). */
+  ai?: {
+    explain(state: SessionState): Promise<string>;
+    extractClaims(report: string, state: SessionState): Promise<import('../core/claims.ts').ExtractedClaim[]>;
+  };
 }
+
+const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+};
+
+const SECURITY_EVENT_TYPES = new Set([
+  'call.blocked',
+  'apply.refused',
+  'drift.checked',
+  'step.stale',
+  'step.outcome_unknown',
+  'step.reconciled',
+  'recovery.after_crash',
+  'chaos.armed',
+  'chaos.injected',
+  'plan.rejected',
+  'plan.changes_requested',
+]);
 
 class HttpError extends Error {
   readonly status: number;
@@ -71,7 +104,7 @@ function engineError(err: unknown): HttpError {
   const msg = (err as Error).message ?? 'error';
   if (/^Unknown session/.test(msg)) return new HttpError(404, 'Session not found');
   if (/already running/.test(msg)) return new HttpError(409, msg);
-  if (/Cannot (approve|apply|request changes) in status|already|stale|expired|mismatch|changed|Nothing approved|Only approved|does not need|Cannot confirm|signature|another plan|allowlist|modified/i.test(msg)) {
+  if (/Cannot (approve|apply|reject|request changes) in status|already|stale|expired|mismatch|changed|Nothing approved|Only approved|does not need|Cannot confirm|signature|another plan|allowlist|modified/i.test(msg)) {
     return new HttpError(409, msg);
   }
   return new HttpError(500, 'Internal error');
@@ -136,11 +169,23 @@ export class PlanproofHttp {
     if (!session) throw new HttpError(401, 'Reviewer login required');
     if (stateChanging) {
       const origin = req.headers.origin;
-      if (origin && origin !== this.o.publicOrigin) throw new HttpError(403, 'Cross-origin request refused');
+      if (origin && !this.sameOrigin(origin, req)) throw new HttpError(403, 'Cross-origin request refused');
       const csrf = String(req.headers['x-csrf-token'] ?? '');
       if (!csrf || !safeEqual(csrf, session.csrf)) throw new HttpError(403, 'Missing or invalid CSRF token');
     }
     return session.reviewer;
+  }
+
+  /** Same-origin: Origin equals the public origin, or Origin's host equals the request Host and that host is allowlisted. */
+  private sameOrigin(origin: string, req: IncomingMessage): boolean {
+    if (origin === this.o.publicOrigin) return true;
+    let host: string;
+    try {
+      host = new URL(origin).host;
+    } catch {
+      return false;
+    }
+    return host === req.headers.host && (this.o.allowedHosts ?? []).includes(host);
   }
 
   private rateLimitLogin(req: IncomingMessage): void {
@@ -172,11 +217,17 @@ export class PlanproofHttp {
       return send(res, 200, { alg: 'Ed25519', fingerprint: this.o.signer.fingerprint(), publicKeyPem: this.o.signer.publicKeyPem() });
     }
 
+    if (path === '/.well-known/planproof-key.pem' && method === 'GET') {
+      res.writeHead(200, { 'content-type': 'application/x-pem-file', 'content-disposition': 'attachment; filename="planproof-public-key.pem"', ...SECURITY_HEADERS });
+      res.end(this.o.signer.publicKeyPem());
+      return;
+    }
+
     if (path.startsWith('/api/')) {
       const body = await readBody(req, this.o.maxBodyBytes ?? 1_000_000);
       return this.api(req, res, method, path, body);
     }
-    if (this.o.staticHandler?.(req, res)) return;
+    if (method === 'GET' && this.serveStatic(path, res)) return;
     send(res, 404, { error: 'Not found' });
   }
 
@@ -209,13 +260,22 @@ export class PlanproofHttp {
     }
     if (path === '/api/me' && method === 'GET') return send(res, 200, { reviewer: this.reviewer(req, false) });
 
+    if (path === '/api/overview' && method === 'GET') {
+      this.reviewer(req, false);
+      return send(res, 200, this.overview());
+    }
+    if (path === '/api/activity' && method === 'GET') {
+      this.reviewer(req, false);
+      const limit = Math.min(Math.max(Number(new URL(req.url ?? '/', 'http://x').searchParams.get('limit') ?? 100) || 100, 1), 500);
+      return send(res, 200, { activity: this.activity(limit) });
+    }
     if (path === '/api/sessions' && method === 'GET') {
       this.reviewer(req, false);
       const list = [...this.o.engine.sessions.values()].map((s) => this.summary(s.state));
       return send(res, 200, { sessions: list });
     }
 
-    const m = /^\/api\/sessions\/([\w-]{1,64})(?:\/(approve|reject|apply|status|bundle|chaos|retry)(?:\/(s\d{1,5}))?)?$/.exec(path);
+    const m = /^\/api\/sessions\/([\w-]{1,64})(?:\/(approve|reject|reject-plan|apply|status|bundle|chaos|retry|check-drift|explain|audit)(?:\/(s\d{1,5}))?)?$/.exec(path);
     if (!m) throw new HttpError(404, 'Not found');
     const [, id, action, stepId] = m as unknown as [string, string, string | undefined, string | undefined];
     const stateChanging = method !== 'GET';
@@ -239,6 +299,14 @@ export class PlanproofHttp {
       if (action === 'approve' && method === 'POST') {
         if (!Array.isArray(b.stepIds) || !b.stepIds.every((x) => typeof x === 'string')) throw new HttpError(400, 'stepIds must be an array of step ids');
         if (typeof b.expectedPlanHash !== 'string') throw new HttpError(400, 'expectedPlanHash (the plan hash you reviewed) is required');
+        // Critical steps need an explicit, separate confirmation (enforced here, not only in the UI).
+        const confirmed = Array.isArray(b.confirmCritical) ? (b.confirmCritical as unknown[]).filter((x) => typeof x === 'string') : [];
+        const unconfirmed = session.state.steps.filter(
+          (x) => (b.stepIds as string[]).includes(x.id) && x.classification.requiresExplicitApproval && !confirmed.includes(x.id),
+        );
+        if (unconfirmed.length > 0) {
+          throw new HttpError(400, `Critical step(s) ${unconfirmed.map((x) => x.id).join(', ')} need explicit confirmation (confirmCritical)`);
+        }
         const r = await this.o.engine.approve(id, b.stepIds as string[], reviewer, { expectedPlanHash: b.expectedPlanHash });
         return send(res, 200, { approved: r.approved, excluded: r.excluded, approver: r.token.approver, expiresAt: r.token.expiresAt, repos: r.token.repos });
       }
@@ -247,6 +315,29 @@ export class PlanproofHttp {
         if (!feedback) throw new HttpError(400, 'feedback is required');
         this.o.engine.requestChanges(id, feedback, reviewer);
         return send(res, 200, { status: 'changes_requested' });
+      }
+      if (action === 'reject-plan' && method === 'POST') {
+        const reason = typeof b.reason === 'string' && b.reason.trim() ? b.reason.slice(0, 2000) : null;
+        if (!reason) throw new HttpError(400, 'reason is required');
+        this.o.engine.rejectPlan(id, reason, reviewer);
+        return send(res, 200, { status: 'rejected' });
+      }
+      if (action === 'check-drift' && method === 'POST') {
+        const d = await this.o.engine.checkDrift(id);
+        return send(res, 200, { checked: d.checkedResources, stale: d.staleSteps, diffs: d.diffs });
+      }
+      if (action === 'explain' && method === 'POST') {
+        if (!this.o.ai) throw new HttpError(503, 'AI helpers are not configured');
+        const text = await this.o.ai.explain(session.state);
+        return send(res, 200, { advisory: true, text });
+      }
+      if (action === 'audit' && method === 'POST') {
+        if (!this.o.ai) throw new HttpError(503, 'AI helpers are not configured');
+        const report = session.state.reports.find((r) => r.id === b.reportId) ?? [...session.state.reports].reverse().find((r) => r.source === 'final_report');
+        if (!report) throw new HttpError(409, 'No agent report to audit yet');
+        const claims = await this.o.ai.extractClaims(report.text, session.state);
+        const verdicts = this.o.engine.auditReport(id, report.id, claims);
+        return send(res, 200, { reportId: report.id, source: report.source, verdicts });
       }
       if (action === 'apply' && method === 'POST') {
         const st = await this.o.engine.apply(id, { skipStale: b.skipStale === true });
@@ -268,6 +359,85 @@ export class PlanproofHttp {
     throw new HttpError(405, 'Method not allowed');
   }
 
+  private staticFiles?: Map<string, string>;
+
+  /** Serve the console from a fixed allowlist of files (no path traversal possible). */
+  private serveStatic(path: string, res: ServerResponse): boolean {
+    const dir = this.o.consoleDir;
+    if (!dir || !existsSync(dir)) return false;
+    if (!this.staticFiles) {
+      this.staticFiles = new Map(readdirSync(dir).filter((f) => MIME[extname(f)]).map((f) => [`/${f}`, join(dir, f)]));
+    }
+    const file = this.staticFiles.get(path === '/' ? '/index.html' : path);
+    if (!file) return false;
+    res.writeHead(200, { 'content-type': MIME[extname(file)]!, ...SECURITY_HEADERS, 'cache-control': 'no-cache' });
+    res.end(readFileSync(file));
+    return true;
+  }
+
+  private repoOf(args: Record<string, unknown>): string | null {
+    return typeof args.owner === 'string' && typeof args.repo === 'string' ? `${args.owner}/${args.repo}` : null;
+  }
+
+  private overview() {
+    const sessions = [...this.o.engine.sessions.values()].map((x) => x.state);
+    const steps = sessions.flatMap((x) => x.steps);
+    const count = (f: (st: PlanStep) => boolean) => steps.filter(f).length;
+    return {
+      sessions: sessions.length,
+      awaitingReview: sessions.filter((x) => x.status === 'submitted').length,
+      executing: sessions.filter((x) => x.status === 'applying').length,
+      actions: {
+        proposed: steps.length,
+        pending: count((x) => x.decision === 'pending'),
+        approved: count((x) => x.decision === 'approved'),
+        rejected: count((x) => x.decision === 'rejected' || x.decision === 'excluded'),
+        verified: count((x) => x.verification?.status === 'verified'),
+        needsAttention: count((x) => x.verification?.status === 'failed' || x.verification?.status === 'probe_error' || x.state === 'failed'),
+        outcomeUnknown: count((x) => x.state === 'outcome_unknown'),
+        stale: count((x) => x.state === 'stale'),
+      },
+      blockedCalls: sessions.reduce((n, x) => n + x.timeline.filter((t) => t.kind === 'blocked').length, 0),
+      byStatus: sessions.reduce<Record<string, number>>((acc, x) => ((acc[x.status] = (acc[x.status] ?? 0) + 1), acc), {}),
+      recentActivity: this.activity(12),
+      securityEvents: sessions
+        .flatMap((x) => x.ledger.events.filter((e) => SECURITY_EVENT_TYPES.has(e.type)).map((e) => ({ session: x.id, agent: x.agent ?? null, ts: e.ts, type: e.type, payload: e.payload })))
+        .sort((a, b) => (a.ts < b.ts ? 1 : -1))
+        .slice(0, 12),
+    };
+  }
+
+  private activity(limit: number) {
+    const items: (TimelineEntry & { session: string; agent: string | null; repo: string | null; status: string })[] = [];
+    for (const { state: x } of this.o.engine.sessions.values()) {
+      for (const t of x.timeline) {
+        const step = t.stepId ? x.steps.find((st) => st.id === t.stepId) : undefined;
+        const status = t.kind === 'read' ? (t.error ? 'error' : 'read') : t.kind === 'blocked' ? 'blocked' : t.kind === 'virtual-read' ? 'planned-state read' : step ? stepStatus(step) : 'superseded';
+        items.push({ ...t, session: x.id, agent: x.agent ?? null, repo: this.repoOf(t.args), status });
+      }
+    }
+    return items.sort((a, b) => (a.ts < b.ts ? 1 : a.ts > b.ts ? -1 : b.seq - a.seq)).slice(0, limit);
+  }
+
+  /** Before/after preview of a proposed step, from what the agent read + the proposed arguments. */
+  private preview(s: SessionState, x: PlanStep) {
+    const key = x.classification.resourceKeys.find((k) => /#issue:\d+$/.test(k));
+    const before = key ? (s.reads[key]?.snapshot ?? null) : null;
+    const a = x.args;
+    let after: Record<string, unknown> | null = null;
+    if (x.tool === 'add_issue_comment') after = { newComment: a.body ?? null };
+    else if (x.tool === 'issue_write' && a.method === 'create') after = { newIssue: { title: a.title ?? null, body: a.body ?? null, labels: a.labels ?? [] } };
+    else if (x.tool === 'issue_write') {
+      after = {};
+      if (a.state !== undefined) after.state = String(a.state).toLowerCase();
+      if (a.state_reason !== undefined) after.state_reason = a.state_reason;
+      if (a.labels !== undefined) after.labels = a.labels;
+      if (a.title !== undefined) after.title = a.title;
+    } else if (x.tool === 'label_write') after = { label: a.name, method: a.method, color: a.color ?? null, newName: a.new_name ?? null };
+    else if (x.tool === 'create_or_update_file') after = { path: a.path, branch: a.branch, content: a.content };
+    return { target: key ?? x.classification.resourceKeys[0] ?? null, before, after };
+  }
+
   private summary(s: SessionState) {
     return {
       id: s.id,
@@ -287,10 +457,17 @@ export class PlanproofHttp {
       summary: s.summary ?? null,
       submittedPlanHash: s.submittedHash ?? null,
       approval: s.approval ? { ...s.approval } : null,
+      repos: [...new Set(s.steps.map((x) => this.repoOf(x.args)).filter(Boolean))],
+      oversight: this.o.engine.oversightMetrics(s.id),
+      feedback: s.feedback ?? null,
       steps: s.steps.map((x) => ({
         id: x.id,
         server: x.server,
         tool: x.tool,
+        repo: this.repoOf(x.args),
+        preview: this.preview(s, x),
+        stillValid: x.state !== 'stale',
+        displayStatus: stepStatus(x),
         args: x.args,
         action: x.classification.summary,
         effect: x.classification.effect,
@@ -313,4 +490,24 @@ export class PlanproofHttp {
       ledger: { events: s.ledger.events.length, checkpoints: s.ledger.checkpoints.map((c) => ({ seq: c.seq, label: c.label })) },
     };
   }
+}
+
+/** One human-readable status per step. Never reports success without verification. */
+export function stepStatus(x: PlanStep): string {
+  if (x.decision === 'rejected') return 'rejected';
+  if (x.decision === 'excluded') return 'excluded';
+  if (x.state === 'stale') return 'blocked (stale)';
+  if (x.state === 'outcome_unknown') return 'outcome unknown';
+  if (x.state === 'failed' || x.state === 'not_applied') return 'needs attention';
+  if (x.state === 'skipped') return 'skipped';
+  if (x.state === 'applying') return 'executing';
+  if (x.state === 'applied') {
+    const v = x.verification?.status;
+    if (v === 'verified') return 'verified';
+    if (v === 'unverifiable') return 'executed (unverifiable)';
+    if (v === 'failed' || v === 'probe_error') return 'needs attention';
+    return 'executed (verifying)';
+  }
+  if (x.decision === 'approved') return 'approved';
+  return 'pending review';
 }

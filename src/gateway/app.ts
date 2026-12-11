@@ -2,6 +2,7 @@
 // engine, MCP gateway, HTTP server.
 
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { GitHubAdapter } from '../adapters/github.ts';
 import { Signer } from '../core/ledger.ts';
 import { loadPolicy } from '../core/policy.ts';
@@ -63,6 +64,7 @@ export interface AppOverrides {
   log?: (line: Record<string, unknown>) => void;
   now?: () => Date;
   probeRetryMs?: number;
+  ai?: import('./http.ts').HttpOptions['ai'];
 }
 
 export interface App {
@@ -115,10 +117,13 @@ export async function createApp(cfg: Config, overrides: AppOverrides = {}): Prom
     reviewerSessions: new ReviewerSessions(store, cfg.reviewerSessionTtlMs, overrides.now ? () => overrides.now!().getTime() : Date.now),
     signer,
     publicOrigin: cfg.publicOrigin,
+    allowedHosts,
     secureCookies: cfg.secureCookies,
     chaosEnabled: cfg.chaosEnabled,
     secrets: [cfg.githubWriteToken, cfg.githubReadToken],
     log: overrides.log,
+    consoleDir: fileURLToPath(new URL('../../console', import.meta.url)),
+    ai: overrides.ai,
   });
 
   return {
