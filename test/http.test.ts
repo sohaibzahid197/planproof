@@ -428,3 +428,149 @@ describe('Restarts and durability', () => {
     expect(writes(ctx)).toHaveLength(0);
   });
 });
+
+describe('Phase 3 endpoints (console backend)', () => {
+  async function criticalPlan(ctx: Ctx) {
+    const a = await agent(ctx);
+    await a.call('issue_read', { ...R, method: 'get', issue_number: 4 });
+    await a.call('add_issue_comment', { ...R, issue_number: 1, body: 'routine' });
+    await a.call('issue_write', { ...R, method: 'update', issue_number: 4, state: 'closed', state_reason: 'completed' });
+    await a.call('planproof_submit_plan', { summary: 'comment + close security issue' });
+    const sid = a.sessionId();
+    const detail = await api(ctx, 'GET', `/api/sessions/${sid}`, { key: ctx.reviewerKey });
+    return { a, sid, detail: detail.json };
+  }
+
+  it('overview and activity are reviewer-only and reflect real state', async () => {
+    const ctx = await start();
+    const { sid } = await criticalPlan(ctx);
+    expect((await api(ctx, 'GET', '/api/overview', { key: ctx.agentKey })).status).toBe(403);
+    expect((await api(ctx, 'GET', '/api/activity')).status).toBe(401);
+    const o = (await api(ctx, 'GET', '/api/overview', { key: ctx.reviewerKey })).json;
+    expect(o.sessions).toBe(1);
+    expect(o.awaitingReview).toBe(1);
+    expect(o.actions.proposed).toBe(2);
+    expect(o.actions.verified).toBe(0);
+    const act = (await api(ctx, 'GET', '/api/activity', { key: ctx.reviewerKey })).json.activity;
+    const kinds = new Set(act.map((x: { kind: string }) => x.kind));
+    expect(kinds.has('read') && kinds.has('write')).toBe(true);
+    expect(act.every((x: { agent: string; session: string }) => x.agent === 'claude' && x.session === sid)).toBe(true);
+    expect(act.find((x: { kind: string }) => x.kind === 'write').status).toBe('pending review');
+  });
+
+  it('step detail exposes before/after preview, critical flag and display status', async () => {
+    const ctx = await start();
+    const { detail } = await criticalPlan(ctx);
+    const close = detail.steps.find((x: { tool: string }) => x.tool === 'issue_write');
+    expect(close.explicitApproval).toBe(true);
+    expect(close.risk).toBe('critical');
+    expect(close.preview.before.state).toBe('open');
+    expect(close.preview.after).toEqual({ state: 'closed', state_reason: 'completed' });
+    expect(close.displayStatus).toBe('pending review');
+  });
+
+  it('critical steps cannot be approved without explicit server-side confirmation', async () => {
+    const ctx = await start();
+    const { sid, detail } = await criticalPlan(ctx);
+    const close = detail.steps.find((x: { tool: string }) => x.tool === 'issue_write').id;
+    const body = { stepIds: ['s1', close], expectedPlanHash: detail.submittedPlanHash };
+    const r = await api(ctx, 'POST', `/api/sessions/${sid}/approve`, { key: ctx.reviewerKey, body });
+    expect(r.status).toBe(400);
+    expect(r.json.error).toMatch(/explicit confirmation/);
+    expect(ctx.app.engine.getSession(sid).state.status).toBe('submitted');
+    const ok = await api(ctx, 'POST', `/api/sessions/${sid}/approve`, { key: ctx.reviewerKey, body: { ...body, confirmCritical: [close] } });
+    expect(ok.status).toBe(200);
+  });
+
+  it('rejecting the whole plan is final: nothing can be approved or applied, the agent is told', async () => {
+    const ctx = await start();
+    const { a, sid, detail } = await criticalPlan(ctx);
+    expect((await api(ctx, 'POST', `/api/sessions/${sid}/reject-plan`, { key: ctx.reviewerKey, body: {} })).status).toBe(400);
+    expect((await api(ctx, 'POST', `/api/sessions/${sid}/reject-plan`, { key: ctx.reviewerKey, body: { reason: 'not now' } })).status).toBe(200);
+    expect((await api(ctx, 'POST', `/api/sessions/${sid}/approve`, { key: ctx.reviewerKey, body: { stepIds: ['s1'], expectedPlanHash: detail.submittedPlanHash } })).status).toBe(409);
+    expect((await api(ctx, 'POST', `/api/sessions/${sid}/apply`, { key: ctx.reviewerKey, body: {} })).status).toBe(409);
+    const st = JSON.parse((await a.call('planproof_review_status')).text);
+    expect(st.status).toBe('rejected');
+    expect(writes(ctx)).toHaveLength(0);
+  });
+
+  it('check-drift reports operations that are no longer valid', async () => {
+    const ctx = await start();
+    const { sid } = await criticalPlan(ctx);
+    ctx.gh.externalComment(4, 'do not close yet');
+    const r = await api(ctx, 'POST', `/api/sessions/${sid}/check-drift`, { key: ctx.reviewerKey, body: {} });
+    expect(r.status).toBe(200);
+    expect(r.json.stale.map((x: { id: string }) => x.id)).toContain('s2');
+  });
+
+  it('AI helpers are optional and advisory: 503 when not configured', async () => {
+    const ctx = await start();
+    const { sid } = await criticalPlan(ctx);
+    expect((await api(ctx, 'POST', `/api/sessions/${sid}/explain`, { key: ctx.reviewerKey, body: {} })).status).toBe(503);
+    expect((await api(ctx, 'POST', `/api/sessions/${sid}/audit`, { key: ctx.reviewerKey, body: {} })).status).toBe(503);
+  });
+
+  it('serves the console with strict headers and refuses path traversal', async () => {
+    const ctx = await start();
+    const index = await fetch(`${ctx.base}/`);
+    expect(index.status).toBe(200);
+    expect(index.headers.get('content-security-policy')).toMatch(/default-src 'self'/);
+    expect(await index.text()).toMatch(/Planproof/);
+    expect((await fetch(`${ctx.base}/app.js`)).headers.get('content-type')).toMatch(/javascript/);
+    expect((await fetch(`${ctx.base}/../package.json`)).status).toBe(404);
+    expect((await fetch(`${ctx.base}/%2e%2e/.env`)).status).toBe(404);
+    const pem = await fetch(`${ctx.base}/.well-known/planproof-key.pem`);
+    expect(await pem.text()).toMatch(/BEGIN PUBLIC KEY/);
+  });
+});
+
+describe('AI helpers are advisory; verdicts stay deterministic', () => {
+  it('claim audit: AI only extracts, code decides; fabricated claim text is dropped', async () => {
+    const ctx0 = await start();
+    await ctx0.app.close();
+    current = undefined;
+    // Rebuild with a stub extractor standing in for the LLM (the plumbing under test).
+    const agentKey = newSecret('ppa_');
+    const reviewerKey = newSecret('ppr_');
+    const cfg = loadConfig({
+      GITHUB_PAT: FAKE_WRITE_PAT, GITHUB_READ_PAT: FAKE_READ_PAT, PLANPROOF_ALLOWED_REPOS: 'o/r',
+      PLANPROOF_AGENT_KEYS: `claude:${agentKey}`, PLANPROOF_REVIEWERS: `sohaib:${reviewerKey}`,
+      PLANPROOF_DB: join(mkdtempSync(join(tmpdir(), 'pp-')), 'ai.db'), PORT: '0',
+    } as NodeJS.ProcessEnv);
+    const gh = new FakeGitHub();
+    const app = await createApp(cfg, {
+      read: new ReadOnlyView(gh), write: gh, probeRetryMs: 1,
+      ai: {
+        explain: async () => 'The agent wants to comment on #1. It also wants to close #4, which is security-sensitive.',
+        extractClaims: async () => [
+          { text: 'Closed 2 issues', action: 'close', targets: [], quantity: 2 },
+          { text: 'commented on #1', action: 'comment', targets: ['#1'] },
+          { text: 'a claim the report never made', action: 'delete', targets: [] },
+        ],
+      },
+    });
+    const port = await app.http.listen(0, '127.0.0.1');
+    (app.mcp as unknown as { allowedHosts: string[] }).allowedHosts.push(`127.0.0.1:${port}`);
+    const ctx: Ctx = { app, base: `http://127.0.0.1:${port}`, gh, readView: new ReadOnlyView(gh), agentKey, agentKey2: agentKey, reviewerKey, clock: { t: Date.now() }, logs: [], responses: [] };
+    current = ctx;
+    const a = await agent(ctx);
+    await a.call('issue_read', { ...R, method: 'get', issue_number: 1 });
+    await a.call('add_issue_comment', { ...R, issue_number: 1, body: 'done' });
+    await a.call('issue_write', { ...R, method: 'update', issue_number: 2, state: 'closed' });
+    await a.call('planproof_submit_plan', { summary: 'x' });
+    const sid = a.sessionId();
+    const d = (await api(ctx, 'GET', `/api/sessions/${sid}`, { key: reviewerKey })).json;
+    await api(ctx, 'POST', `/api/sessions/${sid}/approve`, { key: reviewerKey, body: { stepIds: ['s1'], expectedPlanHash: d.submittedPlanHash } });
+    await api(ctx, 'POST', `/api/sessions/${sid}/apply`, { key: reviewerKey, body: {} });
+    await a.call('planproof_submit_report', { report: 'Closed 2 issues and commented on #1.' });
+    const ex = await api(ctx, 'POST', `/api/sessions/${sid}/explain`, { key: reviewerKey, body: {} });
+    expect(ex.json.advisory).toBe(true);
+    const audit = await api(ctx, 'POST', `/api/sessions/${sid}/audit`, { key: reviewerKey, body: {} });
+    expect(audit.status).toBe(200);
+    const v = audit.json.verdicts as { claim: { text: string }; verdict: string }[];
+    expect(v).toHaveLength(2); // the invented claim is dropped (not in the report text)
+    expect(v.find((x) => x.claim.text === 'Closed 2 issues')!.verdict).toBe('contradicted'); // close was rejected
+    expect(v.find((x) => x.claim.text === 'commented on #1')!.verdict).toBe('verified');
+    expect((await api(ctx, 'POST', `/api/sessions/${sid}/explain`, { key: agentKey, body: {} })).status).toBe(403);
+  });
+});

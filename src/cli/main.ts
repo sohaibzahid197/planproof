@@ -2,6 +2,7 @@
 // planproof CLI: serve | verify | init-secrets
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createAi } from '../gateway/ai.ts';
 import { createApp } from '../gateway/app.ts';
 import { AGENT_PREFIX, newSecret, REVIEWER_PREFIX } from '../gateway/auth.ts';
 import { ConfigError, loadConfig } from '../gateway/config.ts';
@@ -18,7 +19,8 @@ async function serve() {
     process.exit(2);
   }
   for (const w of cfg.warnings) console.warn(`WARNING: ${w}`);
-  const app = await createApp(cfg, { log: (l) => console.log(JSON.stringify(l)) });
+  const ai = process.env.ANTHROPIC_API_KEY ? createAi(process.env.ANTHROPIC_API_KEY, process.env.PLANPROOF_MODEL || 'claude-opus-5-5') : undefined;
+  const app = await createApp(cfg, { log: (l) => console.log(JSON.stringify(l)), ai });
   const port = await app.http.listen(cfg.port, cfg.host);
   console.log(
     JSON.stringify({
@@ -28,6 +30,8 @@ async function serve() {
       signingKeyFingerprint: app.signer.fingerprint(),
       readTokenSeparate: cfg.readTokenIsSeparate,
       tools: app.engine.listTools().length,
+      aiHelpers: ai ? 'enabled (advisory only)' : 'disabled',
+      console: `${cfg.publicOrigin}/`,
     }),
   );
   const stop = async () => {

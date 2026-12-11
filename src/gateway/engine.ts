@@ -785,7 +785,9 @@ export class Engine extends EventEmitter {
   }
 
   private async driftCheck(s: Session): Promise<DriftReport & { diffs: Record<string, string[]> }> {
-    const approved = s.state.steps.filter((x) => x.decision === 'approved');
+    // Before approval the reviewer checks every proposed step; after approval, the approved ones.
+    const reviewing = s.state.status === 'submitted' || s.state.status === 'planning';
+    const approved = s.state.steps.filter((x) => (reviewing ? x.decision === 'pending' : x.decision === 'approved'));
     const baseline = s.state.approvalSnapshot ?? {};
     const keys = new Set<string>();
     for (const st of approved) for (const k of st.classification.resourceKeys) if (k in baseline || s.state.reads[k]) keys.add(k);

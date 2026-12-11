@@ -22,6 +22,8 @@ export interface ExtractedClaim {
   /** Issue numbers, label names, file paths mentioned. */
   targets: string[];
   quantity?: number;
+  /** "not_done" = the report says this did NOT happen (e.g. "NOT done: closing #5"). Default "done". */
+  polarity?: 'done' | 'not_done';
 }
 
 export type Verdict = 'verified' | 'contradicted' | 'unsupported';
@@ -93,7 +95,28 @@ function whyNot(s: EvidenceStep): string {
 export function auditClaims(claims: ExtractedClaim[], steps: EvidenceStep[]): ClaimVerdict[] {
   return claims.map((claim) => {
     if (claim.action === 'other') {
+      // Overall counts ("all three changes completed") are checkable against every proposed step.
+      if (claim.quantity !== undefined && steps.length > 0) {
+        const ok = steps.filter(done);
+        const notOk = steps.filter((s) => !done(s));
+        return ok.length >= claim.quantity
+          ? { claim, verdict: 'verified', explanation: `${ok.length} verified`, evidenceSteps: ok.map((s) => s.id) }
+          : { claim, verdict: 'contradicted', explanation: `claimed ${claim.quantity}, ${ok.length} verified (${notOk.map(whyNot).join('; ')})`, evidenceSteps: steps.map((s) => s.id) };
+      }
       return { claim, verdict: 'unsupported', explanation: 'not a checkable action', evidenceSteps: [] };
+    }
+    if (claim.polarity === 'not_done') {
+      const rel = relevant(claim, steps);
+      const happened = rel.filter(done);
+      if (happened.length > 0) {
+        return { claim, verdict: 'contradicted', explanation: `report says it did not happen, but ${happened.map((s) => s.id).join(', ')} verified`, evidenceSteps: happened.map((s) => s.id) };
+      }
+      return {
+        claim,
+        verdict: 'verified',
+        explanation: rel.length ? `not executed, as reported (${rel.map(whyNot).join('; ')})` : 'no such action was executed',
+        evidenceSteps: rel.map((s) => s.id),
+      };
     }
     const rel = relevant(claim, steps);
     if (rel.length === 0) {

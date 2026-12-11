@@ -231,3 +231,20 @@ describe('policy loader (P10 §8)', () => {
   });
   it('P-01 default policy loads', () => expect(rules.map((r) => r.id)).toContain('security-issues'));
 });
+
+describe('claim matcher: negative claims and overall counts (found with real Claude output)', () => {
+  const st = (id: string, effect: string, issue: number, extra: Partial<PlanStep> = {}): PlanStep =>
+    ({ id, ordinal: 0, server: 'github', tool: 'issue_write', args: { ...repo, issue_number: issue }, classification: { effect, resourceKeys: [`github:o/r#issue:${issue}`] } as unknown as Classification, dependsOn: [], virtualOutputs: [], decision: 'approved', state: 'applied', verification: { status: 'verified' }, ...extra }) as PlanStep;
+  const steps = [st('s1', 'comment', 14), st('s2', 'comment', 16), st('s3', 'close', 5, { decision: 'rejected', state: 'planned', verification: undefined })];
+  it('"NOT done: closing #5" is verified when #5 was indeed not closed', () => {
+    expect(auditClaims([{ text: 'NOT done: closing #5', action: 'close', targets: ['#5'], polarity: 'not_done' }], steps)[0]!.verdict).toBe('verified');
+  });
+  it('a "not done" claim is contradicted if the action actually happened', () => {
+    expect(auditClaims([{ text: 'did not comment on #14', action: 'comment', targets: ['#14'], polarity: 'not_done' }], steps)[0]!.verdict).toBe('contradicted');
+  });
+  it('"All three changes completed" is contradicted when only two were verified', () => {
+    const [v] = auditClaims([{ text: 'All three changes completed.', action: 'other', targets: [], quantity: 3 }], steps);
+    expect(v!.verdict).toBe('contradicted');
+    expect(v!.explanation).toMatch(/2 verified/);
+  });
+});
