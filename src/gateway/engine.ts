@@ -6,7 +6,7 @@
 // signed, unexpired approval token, against the state the human approved.
 
 import { EventEmitter } from 'node:events';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import { parseToolResult, type ProbeResult, type ServerAdapter } from '../core/adapter.ts';
 import { auditClaims, type ClaimVerdict, type ExtractedClaim } from '../core/claims.ts';
 import { classifyCall } from '../core/classify.ts';
@@ -18,6 +18,7 @@ import type { PolicyRule } from '../core/policy.ts';
 import type { Args, PlanStep, ToolDef } from '../core/types.ts';
 import { maxRisk } from '../core/types.ts';
 import { randomVirtualBase, UnresolvableVirtualValue, VirtualRegistry } from '../core/virtual.ts';
+import type { SessionStore } from './store.ts';
 
 export interface UpstreamLike {
   readonly name: string;
@@ -78,6 +79,8 @@ export interface ApprovalToken {
   planHash: string;
   /** Hash of the resource snapshot taken at approval ("the state you approved against"). */
   snapshotHash: string;
+  /** Every repository the approved steps touch (bound into the signature). */
+  repos: string[];
   approver: string;
   approvedAt: string;
   expiresAt: string;
@@ -95,6 +98,10 @@ export type SnapshotEntry =
 
 export interface SessionState {
   id: string;
+  /** Storage revision (compare-and-swap). */
+  rev?: number;
+  /** Agent identity that owns this session (from its credential). */
+  agent?: string;
   createdAt: string;
   title: string;
   client?: string;
@@ -143,6 +150,10 @@ export interface EngineOptions {
   callTimeoutMs?: number;
   /** Maximum steps per plan. Default 30. */
   maxSteps?: number;
+  /** Durable store: compare-and-swap saves, reload-before-mutate, cross-process locks. */
+  store?: SessionStore;
+  /** Lease for the cross-process apply lock. Default 15 minutes. */
+  lockTtlMs?: number;
 }
 
 export const META_TOOLS = [
@@ -172,6 +183,12 @@ export const META_TOOLS = [
     name: 'planproof_get_results',
     description:
       'Planproof: after the plan was applied, get the real result and the verification status of every step. Base any final report on this.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  },
+  {
+    name: 'planproof_proof',
+    description:
+      'Planproof: get the proof reference for this session (ledger size, signed checkpoints, signing-key fingerprint, how to verify).',
     inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   },
   {
@@ -232,10 +249,11 @@ export class Session {
     this.ledger = new Ledger(state.ledger.events, undefined, state.ledger.checkpoints);
   }
 
-  static create(title: string, client: string | undefined, now: Date): Session {
-    const id = randomUUID().slice(0, 8);
+  static create(title: string, client: string | undefined, now: Date, id: string = randomUUID(), agent?: string): Session {
     return new Session({
       id,
+      agent,
+      rev: 0,
       createdAt: now.toISOString(),
       title,
       client,
@@ -269,6 +287,8 @@ export class Engine extends EventEmitter {
   private readonly opts: EngineOptions;
   readonly sessions = new Map<string, Session>();
   private readonly busy = new Set<string>();
+  /** Identifies this process for cross-process lock leases. */
+  private readonly ownerId = `${process.pid}-${randomBytes(6).toString('hex')}`;
 
   constructor(opts: EngineOptions) {
     super();
@@ -283,7 +303,9 @@ export class Engine extends EventEmitter {
   load(states: SessionState[]): void {
     for (const st of states) {
       const s = new Session(st);
-      if (st.status === 'applying') {
+      const lockFree = this.opts.store ? this.opts.store.acquireLock(`apply:${st.id}`, this.ownerId, 1) : true;
+      if (lockFree && this.opts.store) this.opts.store.releaseLock(`apply:${st.id}`, this.ownerId);
+      if (st.status === 'applying' && lockFree) {
         for (const step of st.steps) if (step.state === 'applying') step.state = 'outcome_unknown';
         st.status = 'needs_attention';
         s.ledger.append(st.id, 'recovery.after_crash', { unknown: st.steps.filter((x) => x.state === 'outcome_unknown').map((x) => x.id) }, this.now());
@@ -296,15 +318,25 @@ export class Engine extends EventEmitter {
 
   // ---------- sessions ----------
 
-  createSession(title = 'Untitled session', client?: string): Session {
-    const s = Session.create(title, client, this.now());
+  createSession(title = 'Untitled session', client?: string, opts: { id?: string; agent?: string } = {}): Session {
+    const s = Session.create(title, client, this.now(), opts.id, opts.agent);
     this.sessions.set(s.state.id, s);
     s.ledger.append(s.state.id, 'session.created', { title, client: client ?? null, signingKey: this.opts.signer.fingerprint() }, this.now());
     this.save(s);
     return s;
   }
 
+  /** Reload from the durable store if another process saved a newer revision. */
+  private refresh(id: string): void {
+    if (!this.opts.store) return;
+    const latest = this.opts.store.loadSession<SessionState>(id);
+    if (!latest) return;
+    const cur = this.sessions.get(id);
+    if (!cur || (latest.rev ?? 0) > (cur.state.rev ?? 0)) this.sessions.set(id, new Session(latest));
+  }
+
   getSession(id: string): Session {
+    this.refresh(id);
     const s = this.sessions.get(id);
     if (!s) throw new Error(`Unknown session ${id}`);
     return s;
@@ -312,6 +344,7 @@ export class Engine extends EventEmitter {
 
   private save(s: Session): void {
     s.sync();
+    if (this.opts.store) s.state.rev = this.opts.store.saveSession(s.state.id, s.state, s.state.rev ?? 0);
     this.opts.persist?.(s.state);
     this.emit('change', s.state.id);
   }
@@ -322,10 +355,19 @@ export class Engine extends EventEmitter {
 
   /** One mutating operation (apply, retry) per session at a time. */
   private async withLock<T>(sessionId: string, fn: () => Promise<T>): Promise<T> {
-    if (this.busy.has(sessionId)) throw new Error('Another apply or retry is already running for this session');
+    const busyMsg = 'Another apply or retry is already running for this session';
+    if (this.busy.has(sessionId)) throw new Error(busyMsg);
     this.busy.add(sessionId);
+    const lockName = `apply:${sessionId}`;
+    const store = this.opts.store;
     try {
-      return await fn();
+      if (store && !store.acquireLock(lockName, this.ownerId, this.opts.lockTtlMs ?? 15 * 60_000)) throw new Error(busyMsg);
+      try {
+        this.refresh(sessionId);
+        return await fn();
+      } finally {
+        store?.releaseLock(lockName, this.ownerId);
+      }
     } finally {
       this.busy.delete(sessionId);
     }
@@ -402,9 +444,12 @@ export class Engine extends EventEmitter {
 
   // ---------- the call path (agent-facing) ----------
 
-  async handleCall(sessionId: string, name: string, args: Args = {}): Promise<CallResult> {
+  async handleCall(sessionId: string, name: string, args: Args = {}, agent?: string): Promise<CallResult> {
     const s = this.getSession(sessionId);
+    if (s.state.agent && agent !== undefined && agent !== s.state.agent) return text('This session belongs to another agent.', true);
     switch (name) {
+      case 'planproof_proof':
+        return text(JSON.stringify(this.proofReference(s), null, 2));
       case 'planproof_status':
         return text(JSON.stringify(this.statusForAgent(s), null, 2));
       case 'planproof_submit_plan':
@@ -664,6 +709,7 @@ export class Engine extends EventEmitter {
       stepIds: approved,
       planHash: planHash(this.hashInput(s, approved)),
       snapshotHash: hashValue(snapshot),
+      repos: this.reposOf(s, approved),
       approver,
       approvedAt: now.toISOString(),
       expiresAt: new Date(now.getTime() + (this.opts.approvalTtlMs ?? 30 * 60_000)).toISOString(),
@@ -683,6 +729,15 @@ export class Engine extends EventEmitter {
     return { approved, excluded: Object.fromEntries(excluded), token: record };
   }
 
+  private reposOf(s: Session, ids: string[]): string[] {
+    const out = new Set<string>();
+    for (const st of s.state.steps.filter((x) => ids.includes(x.id))) {
+      const scope = this.opts.adapters.get(st.server)?.scopeOf(st.tool, st.args);
+      out.add(scope ?? `${st.server}:*`);
+    }
+    return [...out].sort();
+  }
+
   /** Validate the signed approval against the current state. Throws on any mismatch (fail-closed). */
   private validateApproval(s: Session): ApprovalToken {
     const rec = s.state.approval;
@@ -698,6 +753,11 @@ export class Engine extends EventEmitter {
     if (stored.length !== ids.size || stored.some((id) => !ids.has(id))) throw new Error('Stored decisions do not match the signed approval');
     if (planHash(this.hashInput(s, token.stepIds)) !== token.planHash) throw new Error('Plan hash mismatch: the approved steps changed after approval');
     if (hashValue(s.state.approvalSnapshot ?? {}) !== token.snapshotHash) throw new Error('Approval snapshot was modified');
+    const repos = this.reposOf(s, token.stepIds);
+    if (jcs(repos) !== jcs(token.repos)) throw new Error('Approved repositories do not match the plan');
+    if (this.opts.allowlist.length > 0 && repos.some((r) => !this.opts.allowlist.includes(r))) {
+      throw new Error('Approval covers a repository outside the allowlist');
+    }
     return token;
   }
 
@@ -1105,6 +1165,17 @@ export class Engine extends EventEmitter {
       flaggedForExplicitApproval: flagged,
       driftChangesCaught: s.state.drift?.changes.length ?? 0,
       verificationFailuresCaught: s.state.steps.filter((x) => x.verification?.status === 'failed').length,
+    };
+  }
+
+  proofReference(s: Session) {
+    return {
+      sessionId: s.state.id,
+      ledgerEvents: s.ledger.events.length,
+      signedCheckpoints: s.ledger.checkpoints.map((c) => ({ seq: c.seq, label: c.label })),
+      signingKeyFingerprint: this.opts.signer.fingerprint(),
+      howToVerify:
+        'A human reviewer exports the bundle (GET /api/sessions/{id}/bundle). Anyone can verify it offline with `planproof verify <bundle> --fingerprint <key>` or POST /api/verify.',
     };
   }
 

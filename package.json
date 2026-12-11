@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit -p .",
     "check": "npm run typecheck && npm test",
     "dev": "node --env-file-if-exists=.env src/cli/main.ts serve",
-    "verify": "node src/cli/main.ts verify"
+    "verify": "node src/cli/main.ts verify",
+    "init-secrets": "node src/cli/main.ts init-secrets"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.20.0",

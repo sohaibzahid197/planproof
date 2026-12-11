@@ -18,3 +18,6 @@ bundles/*.json
 !bundles/.gitkeep
 
 .DS_Store
+
+# local agent credentials for MCP clients
+.planproof/
