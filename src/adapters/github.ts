@@ -320,7 +320,8 @@ export class GitHubAdapter implements ServerAdapter {
         check: (p) => {
           if (p.isError) return [`get_file_contents failed: ${p.text.slice(0, 200)}`];
           const want = str(args.content).trim();
-          const hay = typeof p.value === 'string' ? p.value : p.text;
+          const obj = p.value && typeof p.value === 'object' ? (p.value as { content?: unknown; text?: unknown }) : null;
+          const hay = typeof p.value === 'string' ? p.value : typeof obj?.content === 'string' ? obj.content : typeof obj?.text === 'string' ? obj.text : p.text;
           return hay.includes(want.slice(0, 200)) ? [] : ['file content does not match the planned content'];
         },
       };
