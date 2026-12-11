@@ -53,7 +53,7 @@ We do not claim to be the first or the only project doing this.
 
 **Status:** CREATED BUT NOT VERIFIED (playback with sound). **REQUIRES MY ACTION:**
 1. Watch it once.
-2. Recommended: re-record the narration in your own voice (`VIDEO_RECORDING_CHECKLIST.md` §B, about 20 min).
+2. Recommended: re-record the narration in your own voice (`bash submission/video/record-voice.sh`, scene by scene; `VIDEO_RECORDING_CHECKLIST.md` §B, about 15–20 min).
 3. Upload it.
 
 ## 5. Presentation
@@ -127,7 +127,7 @@ We do not claim to be the first or the only project doing this.
 
 ## 11. Manual actions for you, in order
 
-1. **Watch** `submission/PLANPROOF_DEMO.mp4` once with sound. Optionally re-voice it (§B of the checklist).
+1. **Watch** `submission/PLANPROOF_DEMO.mp4` once with sound. Re-voice it with `bash submission/video/record-voice.sh` (§B of the checklist), then watch the new file.
 2. **Sign in** to lablab.build and open the submission form.
 3. **Paste the fields** from `SUBMISSION_FORM.md`. Choose Tools & Toolkits, plus Human+Tech if the form allows a second track.
 4. **Upload** the video (or an Unlisted YouTube link), the PDF and the cover.

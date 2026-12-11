@@ -18,22 +18,36 @@ bash submission/video/build-video.sh
 - `.planproof/production.env`, so it can sign in as the judge. The key is never printed or shown on screen.
 - `ffmpeg`, Chrome, and the demo running (`scripts/demo-status.sh`).
 
-## B. Recommended: replace the synthetic voice with your own (about 20 minutes)
+## B. Recommended: replace the synthetic voice with your own (about 15–20 minutes)
 
-A human voice scores better on Presentation.
+A human voice scores better on Presentation. You record **one short clip per scene** (12 in all). Each scene's picture is held until you finish speaking, so a slower pace never drifts out of sync.
 
-1. Open `submission/VIDEO_SCRIPT.md` and read the Narration column aloud. Record it in QuickTime (**File → New Audio Recording**) or with your phone, in a quiet room, keeping each scene's line within its time window. Save it as `submission/video/my-voice.m4a`.
-2. Run:
+1. **Set up:**
+   - sit somewhere quiet, about a hand's width from the laptop;
+   - the recorder uses the **MacBook's built-in mic** (Bluetooth earbud mics sound muffled);
+   - the first recording makes macOS ask whether your terminal app may use the microphone: click **Allow**.
+2. **Run the recorder** in your own Terminal:
 
    ```bash
-   bash submission/video/build-video.sh --voice submission/video/my-voice.m4a
+   bash submission/video/record-voice.sh
    ```
 
-   This keeps the recorded screens and swaps in your audio.
-3. Watch the whole file once. Check:
+   For each scene it shows the text and a target length:
+   - **Enter** starts recording;
+   - **Enter** again stops it;
+   - then **p** plays it back, **r** records it again, and **Enter** keeps it and moves on.
+
+   Pauses before and after you speak are trimmed automatically. You can quit with **q** at any time; running the recorder again resumes from the first scene not yet recorded.
+3. **Redo a scene** later with `bash submission/video/record-voice.sh --redo 5`. When you have recorded all 12, the recorder offers to build the video. To build it again yourself, run `bash submission/video/record-voice.sh --build`.
+4. **Output:** the result **replaces** `submission/PLANPROOF_DEMO.mp4`. The synthetic version stays in git history (`git checkout HEAD -- submission/PLANPROOF_DEMO.mp4` brings it back). Your clips stay in `submission/video/voice/`, which git ignores.
+5. **Watch the whole file once.** Check:
    - the captions match what you say;
    - no secret is visible;
    - the length is under 3:00.
+
+**Tips:**
+- Read the text as written. It matches the captions and makes only claims the repository backs up.
+- Smile slightly and slow down: about 2.5 words a second sounds natural.
 
 ## C. Optional live segment (only if you want to show Claude Code live)
 

@@ -1,15 +1,16 @@
 // Records the Planproof demo video from REAL screens: the public deployment as the read-only
 // judge, public GitHub, and title cards (submission/video/cards.html). Narration is synthesised
-// with macOS `say` (replaceable with your own voice; see build-video.sh --voice).
+// with macOS `say` (replaceable with your own voice: submission/video/record-voice.sh).
 // No writes are performed anywhere. The judge key is read from the environment and never shown.
 //
 //   node --env-file=.planproof/production.env submission/video/record-demo.ts <base-url>
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium, type Page } from 'playwright-core';
 import { judgeState, RECORDED_SESSION as SID } from '../tools/judge-session.ts';
+import { assemble } from './assemble.ts';
 
 const base = process.argv[2];
 if (!base) throw new Error('usage: record-demo.ts <base-url>');
@@ -228,22 +229,6 @@ try {
 } finally {
   await browser.close();
 }
-const raw = join(`${work}/raw`, readdirSync(`${work}/raw`).find((f) => f.endsWith('.webm'))!);
-
-// 3. Assemble: keep only each scene's window; pad each narration clip to its scene's length.
-const args = ['-y', '-loglevel', 'error', '-i', raw];
-scenes.forEach((_, i) => args.push('-i', `${work}/aud/${String(i).padStart(2, '0')}.aiff`));
-const parts: string[] = [];
-const labels: string[] = [];
-marks.forEach(([a, b], i) => {
-  const len = (b - a).toFixed(3);
-  parts.push(`[0:v]trim=start=${a.toFixed(3)}:end=${b.toFixed(3)},setpts=PTS-STARTPTS,fps=30,scale=1920:1080:flags=lanczos,format=yuv420p[v${i}]`);
-  parts.push(`[${i + 1}:a]aresample=48000,adelay=250|250,apad,atrim=0:${len},asetpts=PTS-STARTPTS[a${i}]`);
-  labels.push(`[v${i}][a${i}]`);
-});
-parts.push(`${labels.join('')}concat=n=${marks.length}:v=1:a=1[v][a]`);
-const outFile = resolve('submission/PLANPROOF_DEMO.mp4');
-args.push('-filter_complex', parts.join(';'), '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', outFile);
-execFileSync('ffmpeg', args, { stdio: 'inherit' });
+// 3. Save where each scene sits in the raw capture, then cut and narrate it (assemble.ts).
 writeFileSync(`${work}/marks.json`, JSON.stringify({ scenes: scenes.map((s, i) => ({ id: s.id, start: marks[i]![0], end: marks[i]![1], narration: s.say, caption: s.caption })) }, null, 2));
-console.log(`wrote ${outFile}`);
+assemble(`${work}/aud`, resolve('submission/PLANPROOF_DEMO.mp4'), { clean: false });

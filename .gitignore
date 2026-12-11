@@ -25,3 +25,4 @@ bundles/*.json
 # browser test artifacts
 test/e2e/artifacts/
 submission/video/.work/
+submission/video/voice/

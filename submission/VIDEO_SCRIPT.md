@@ -2,7 +2,7 @@
 
 - **Target length:** about 2:30. **Recorded cut: 2:01** (`submission/PLANPROOF_DEMO.mp4`; each scene lasts exactly as long as its narration).
 - **Hard limit:** under 5 minutes, per LabLab's submission guide (MP4 or MOV, at most 300 MB). We aim for under 3:00.
-- **Recording:** `submission/video/record-demo.ts` records the real product screens and burns in captions; `submission/video/build-video.sh` adds the narration track. You can replace that track with your own voice (see `VIDEO_RECORDING_CHECKLIST.md`).
+- **Recording:** `submission/video/record-demo.ts` records the real product screens and burns in captions; `submission/video/build-video.sh` adds the narration track. `submission/video/record-voice.sh` records your own voice scene by scene and rebuilds the video around it (see `VIDEO_RECORDING_CHECKLIST.md` §B).
 
 **Narration:** the exact narration and captions used in the recorded cut are in `submission/video/record-demo.ts` (`scenes[].say`, `scenes[].caption`). The table below is the script they were derived from, so the wording differs slightly in places.
 
