@@ -63,7 +63,7 @@ MCP gateway (Streamable HTTP, official MCP SDK) → planning path with a read-on
 | GitHub repository | https://github.com/sohaibzahid197/planproof | ✅ public |
 | Demo / app URL | https://measure-country-conf-bra.trycloudflare.com | ✅ live now. 🔒 Before submitting, check it still matches `.planproof/demo/public-url`; it changes if the tunnel restarts |
 | Judge access | Username `judge`, plus the key. Copy the key with `grep PLANPROOF_VIEWERS .planproof/production.env \| cut -d: -f2 \| pbcopy` | 🔒 Paste the key only into a private "notes for judges" field if the form has one. **Never** put it in public text, the README or the video |
-| Video | `submission/PLANPROOF_DEMO.mp4` (2:01, 1920×1080, 8.9 MB) | 🔒 Upload it in the form, or upload to YouTube as Unlisted and paste the link. Optionally re-voice it first (`VIDEO_RECORDING_CHECKLIST.md` §B) |
+| Video | `submission/PLANPROOF_DEMO.mp4` (2:01, 1920×1080, 8.9 MB) | 🔒 Upload it in the form, or upload to YouTube as Unlisted and paste the link. Re-voice it first: either scene by scene with `record-voice.sh` (§B), or in an editor using `submission/PLANPROOF_DEMO_NO_VOICE.mp4` (2:40, silent) and `submission/video/VOICEOVER_TIMINGS.md` (§B2) |
 | Slides (PDF) | `submission/PLANPROOF_PRESENTATION.pdf` (10 slides) | 🔒 Upload |
 | Cover image | `submission/PLANPROOF_COVER.png` (1920×1080, 16:9) | 🔒 Upload |
 

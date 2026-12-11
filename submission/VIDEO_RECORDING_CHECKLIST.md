@@ -49,6 +49,20 @@ A human voice scores better on Presentation. You record **one short clip per sce
 - Read the text as written. It matches the captions and makes only claims the repository backs up.
 - Smile slightly and slow down: about 2.5 words a second sounds natural.
 
+## B2. Alternative: add your voice in a video editor
+
+`submission/PLANPROOF_DEMO_NO_VOICE.mp4` is the same walkthrough with no voice:
+- **Format:** 2:40, 1920×1080, captions burned in, silent audio track.
+- **Pacing:** about 2.3 words a second, so a relaxed human read fits.
+- **Rebuild:** `bash submission/video/build-video.sh --no-voice`.
+
+To add your voice:
+1. Open the video in CapCut, iMovie, DaVinci Resolve or Descript.
+2. Record your voiceover. `submission/video/VOICEOVER_TIMINGS.md` gives each scene's start time and the exact line to read.
+3. **Optional:** import `submission/PLANPROOF_DEMO_NO_VOICE.srt` as a read-along guide. Delete that track before export, because the captions are already in the picture.
+4. If a line runs long, extend that scene with a freeze frame.
+5. Export as MP4 (H.264, 1080p) and watch it once before uploading.
+
 ## C. Optional live segment (only if you want to show Claude Code live)
 
 1. `npm run dev` locally, with `.env` set up as in the README.

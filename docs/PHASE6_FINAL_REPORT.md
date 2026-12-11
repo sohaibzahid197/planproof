@@ -127,7 +127,7 @@ We do not claim to be the first or the only project doing this.
 
 ## 11. Manual actions for you, in order
 
-1. **Watch** `submission/PLANPROOF_DEMO.mp4` once with sound. Re-voice it with `bash submission/video/record-voice.sh` (§B of the checklist), then watch the new file.
+1. **Watch** `submission/PLANPROOF_DEMO.mp4` once with sound. Re-voice it: with `bash submission/video/record-voice.sh` (§B of the checklist), or in an editor from the voice-free cut `submission/PLANPROOF_DEMO_NO_VOICE.mp4` (2:40) with `submission/video/VOICEOVER_TIMINGS.md` (§B2). Then watch the new file.
 2. **Sign in** to lablab.build and open the submission form.
 3. **Paste the fields** from `SUBMISSION_FORM.md`. Choose Tools & Toolkits, plus Human+Tech if the form allows a second track.
 4. **Upload** the video (or an Unlisted YouTube link), the PDF and the cover.

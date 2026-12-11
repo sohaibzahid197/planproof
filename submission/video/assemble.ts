@@ -13,11 +13,12 @@ export type Mark = { id: string; start: number; end: number; narration: string; 
 
 const probe = (f: string) => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString());
 
-export function assemble(audioDir: string, outFile: string, opts: { clean: boolean }) {
-  const { scenes } = JSON.parse(readFileSync(`${WORK}/marks.json`, 'utf8')) as { scenes: Mark[] };
-  const raw = join(`${WORK}/raw`, readdirSync(`${WORK}/raw`).find((f) => f.endsWith('.webm'))!);
+export function assemble(audioDir: string, outFile: string, opts: { clean: boolean; work?: string; silent?: boolean }) {
+  const WORK_DIR = opts.work ?? WORK;
+  const { scenes } = JSON.parse(readFileSync(`${WORK_DIR}/marks.json`, 'utf8')) as { scenes: Mark[] };
+  const raw = join(`${WORK_DIR}/raw`, readdirSync(`${WORK_DIR}/raw`).find((f) => f.endsWith('.webm'))!);
   const files = readdirSync(audioDir).filter((f) => /\.(wav|aiff|m4a|mp3|caf)$/i.test(f));
-  const prep = `${WORK}/prep`;
+  const prep = `${WORK_DIR}/prep`;
   rmSync(prep, { recursive: true, force: true });
   mkdirSync(prep, { recursive: true });
 
@@ -57,8 +58,9 @@ export function assemble(audioDir: string, outFile: string, opts: { clean: boole
     labels.push(`[v${i}][a${i}]`);
     console.log(`${String(i).padStart(2, '0')} ${s.id.padEnd(13)} narration ${clips[i]!.dur.toFixed(1).padStart(5)} s  screen ${screen.toFixed(1).padStart(5)} s${hold > 0.01 ? `  (+${hold.toFixed(1)} s held)` : ''}`);
   });
-  // Even out loudness across the whole track (broadcast-style target, no clipping).
-  parts.push(`${labels.join('')}concat=n=${scenes.length}:v=1:a=1[v][acat]`, '[acat]loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]');
+  // Even out loudness across the whole track (broadcast-style target, no clipping). A silent
+  // track (the no-voice cut, for adding a voiceover in an editor) is left as it is.
+  parts.push(`${labels.join('')}concat=n=${scenes.length}:v=1:a=1[v][acat]`, opts.silent ? '[acat]anull[a]' : '[acat]loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]');
   args.push('-filter_complex', parts.join(';'), '-map', '[v]', '-map', '[a]', '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', outFile);
   execFileSync('ffmpeg', args, { stdio: 'inherit' });
   console.log(`wrote ${outFile} (${Math.floor(total / 60)}:${String(Math.round(total % 60)).padStart(2, '0')})`);

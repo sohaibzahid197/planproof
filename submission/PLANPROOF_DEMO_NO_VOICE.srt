@@ -1,0 +1,47 @@
+1
+00:00:00,250 --> 00:00:12,604
+An AI agent can read your repository and propose changes in seconds. But should it be allowed to carry out every change on its own authority?
+
+2
+00:00:13,054 --> 00:00:34,540
+Today, agents either hold a write token, or a human clicks allow on one call at a time. Nothing checks that the world didn't change after the click, and logs can be edited. Planproof draws a hard line between what an agent intends, and what is authorised.
+
+3
+00:00:34,990 --> 00:01:02,563
+Here is a real run, recorded on December eleventh. Claude Code is connected only to Planproof, and holds no GitHub token. It reads the issues live. When it tries to comment on two issues, and close security issue number five, nothing is sent. Each change becomes a plan step. Claude itself notes that no tool lets it approve its own changes.
+
+4
+00:01:03,013 --> 00:01:08,847
+This is the live console, signed in as a read-only judge.
+
+5
+00:01:09,297 --> 00:01:27,305
+The reviewer sees the whole plan in one place: every operation, its risk, and its before and after. Closing issue five touches a security issue, so policy marks it critical. It is never pre-selected, and needs its own confirmation.
+
+6
+00:01:27,755 --> 00:01:42,719
+The reviewer approved the two comments, and withheld the close. The approval is signed, names the reviewer, is bound to this exact plan and to GitHub's state, and expires after thirty minutes.
+
+7
+00:01:43,169 --> 00:01:49,873
+And the agent has no way to approve anything. The server refuses it.
+
+8
+00:01:50,323 --> 00:02:02,678
+Planproof's own executor ran only the approved steps, then read each one back from GitHub, through a separate read-only token, matching it by its real ID.
+
+9
+00:02:03,128 --> 00:02:07,222
+On GitHub, the approved comment is there.
+
+10
+00:02:07,672 --> 00:02:11,767
+And issue number five is still open.
+
+11
+00:02:12,217 --> 00:02:28,485
+Everything is sealed in a hash chain with signatures. Anyone can verify it in the browser, from the command line, or through the API, against the published key. Change a single event, and verification fails.
+
+12
+00:02:28,935 --> 00:02:39,988
+AI agents should be able to act. But real-world actions must remain authorised, verifiable, and accountable. Planproof. Plan it. Approve it. Prove it.

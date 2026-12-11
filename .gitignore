@@ -26,3 +26,4 @@ bundles/*.json
 test/e2e/artifacts/
 submission/video/.work/
 submission/video/voice/
+submission/video/.work-novoice/
