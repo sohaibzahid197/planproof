@@ -24,6 +24,7 @@ Unless a row says "local", every check below was sent to the **public HTTPS URL 
 | Restart and persistence | **8/8 passed** (build `f78912b`) |
 | Single writer, backup, secrets, container hardening | passed, with one documented limitation (host-side SQLite writes) |
 | Rollback to the previous image and back | passed |
+| Accessibility (axe-core, WCAG 2.2 A/AA + best practice), 8 screens × desktop and mobile, public URL | **0 violations** after fixes |
 | Request from a machine outside this Mac and network | **partial**; see "External reachability" |
 | Hosting cost | **$0**; see "Cost" |
 
@@ -117,6 +118,36 @@ The tunnel was also stopped and restarted with the scripts. After the stop, the 
 - **Staged commits:** scanned before each commit; 0 secret values.
 
 **Container hardening:** the container runs as user `node`, with a read-only root filesystem and all capabilities dropped, and it binds only `127.0.0.1:8787`.
+
+## Accessibility (`scripts/a11y-scan.ts`)
+
+The scan runs axe-core 4.14 on every console screen, desktop and mobile, signed in as the judge, through the public URL:
+
+- login
+- overview
+- agent activity
+- verify a proof
+- plan review
+- execution
+- verification
+- proof
+
+The axe script is loaded through the test browser's own evaluation, so the site's Content Security Policy (no inline scripts) stays fully enforced.
+
+**First run:** 7 rules violated on 124 elements:
+
+| Rule | Fix |
+|---|---|
+| Grey text contrast 3.9:1 | Raised to 5.2:1 or more |
+| Rejected steps faded with opacity (2.2:1) | Now marked by background and status instead |
+| No `main` landmark | Added |
+| No level-one heading on the login page | Added |
+| Unlabelled proof-file picker | Labelled |
+| Skipped heading level | Fixed |
+| Links distinguished only by colour | Now underlined |
+| Empty table header | Given screen-reader text |
+
+**After the fixes:** **0 violations** on all 16 screen/viewport combinations. The judge walkthrough (17/17) and the console E2E (21/21) still pass.
 
 ## Rollback
 

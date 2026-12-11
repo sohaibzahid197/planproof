@@ -12,6 +12,15 @@ Planproof is an **MCP server and review console** that sits between any AI agent
 
 > Built during LabLab **Agent Stack 48** (Dec 11–13, 2026). Track: **Tools & Toolkits for AI Agents**, plus the **Human+Tech Week** track (area 04: *Human+AI Collaboration & Trust*).
 
+## Try the live demo (2 minutes)
+
+**URL:** https://measure-country-conf-bra.trycloudflare.com
+
+- **Temporary URL.** It's hosted for $0 from the author's Mac through a Cloudflare Quick Tunnel and changes if the tunnel restarts. If it doesn't load, use the link in the submission.
+- **Sign in** with the **read-only judge account** provided with the submission. It can inspect everything but can never approve or execute; the server enforces this.
+- **Guided tour:** [JUDGE_ACCESS.md](docs/JUDGE_ACCESS.md).
+- **What was tested on this deployment:** [PRODUCTION_TEST_REPORT.md](docs/PRODUCTION_TEST_REPORT.md).
+
 ![Plan review: a critical operation needs explicit confirmation](docs/screenshots/2-plan-review.png)
 
 ## Why
@@ -43,7 +52,7 @@ Today's guardrails fall short in two ways:
   - Only the approved comments ran, and #5 is still open on GitHub.
 - **Final acceptance test (console in Chrome, real Claude, real GitHub):** [`scripts/acceptance.ts`](scripts/acceptance.ts). Results are in the report and screenshots below.
 - **Tests:**
-  - **129** automated tests, including 44 adversarial, real-HTTP and official-MCP-client tests, cross-process durability, and regressions from real GitHub responses
+  - **152** automated tests, including 44 adversarial, real-HTTP and official-MCP-client tests, cross-process durability, and regressions from real GitHub responses
   - **21** real-browser console checks (Chrome)
   - an **independent security audit** with all 20 findings fixed ([SECURITY_AUDIT.md](docs/SECURITY_AUDIT.md))
 
@@ -118,7 +127,9 @@ node --env-file=.env scripts/live-github-test.ts
 node --env-file=.env scripts/acceptance.ts
 ```
 
-- `npm test`: 129 unit, adversarial, HTTP/MCP and durability tests.
+- `npm test`: 152 unit, adversarial, HTTP/MCP, durability and production-config tests.
+- `production-smoke.ts`, `judge-walkthrough.ts`, `tunnel-security-test.ts`: checks against the public deployment ([report](docs/PRODUCTION_TEST_REPORT.md)).
+- `a11y-scan.ts`: axe-core accessibility scan (WCAG 2.2 AA) of every screen, desktop and mobile. 0 violations.
 - `console.e2e.ts`: real Chrome, simulated GitHub (labelled as such).
 - `live-github-test.ts`: real GitHub, 16 checks.
 - `acceptance.ts`: Claude Code, the console in Chrome and real GitHub, end to end.
@@ -134,12 +145,16 @@ node --env-file=.env scripts/acceptance.ts
 | [DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) | 3-minute demo |
 | [MCP_SETUP.md](docs/MCP_SETUP.md), [GITHUB_SETUP.md](docs/GITHUB_SETUP.md) | Setup |
 | [REMAINING_RISKS.md](docs/REMAINING_RISKS.md) | What Planproof does *not* solve |
+| [JUDGE_ACCESS.md](docs/JUDGE_ACCESS.md) | Live demo walkthrough for judges |
+| [ZERO_COST_DEPLOYMENT_GUIDE.md](docs/ZERO_COST_DEPLOYMENT_GUIDE.md), [ROLLBACK_GUIDE.md](docs/ROLLBACK_GUIDE.md) | Running, backing up and rolling back the $0 public demo |
+| [PRODUCTION_TEST_REPORT.md](docs/PRODUCTION_TEST_REPORT.md), [PRODUCTION_SECURITY.md](docs/PRODUCTION_SECURITY.md) | Tests and security controls of the public deployment |
 
 ## Honest limitations
 
 - **End-state checks:** verification proves the end state, not who caused it.
 - **Planned results:** placeholder results can't reproduce values a server computes.
 - **Deployment:** the hackathon deployment runs all roles in one process, separated by credentials and signed tokens, not by machines.
+- **Public demo uptime:** it runs on a laptop behind a free tunnel, with no uptime guarantee. The agent endpoint is local-only, so judges inspect a recorded real run rather than driving an agent.
 - **Adapters:** only GitHub has a full adapter. Other MCP servers fall back to conservative defaults: every call is treated as a write that needs explicit approval, and the effect may be unverifiable.
 
 ## Prior art

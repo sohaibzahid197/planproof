@@ -281,7 +281,7 @@ function renderLogin() {
     h(
       'div',
       { class: 'card-b' },
-      h('div', { class: 'brand' }, logo(), h('div', {}, h('div', { class: 'brand-name' }, 'Planproof'), h('div', { class: 'brand-tag' }, 'Human review console'))),
+      h('div', { class: 'brand' }, logo(), h('div', {}, h('h1', { class: 'brand-name' }, 'Planproof'), h('div', { class: 'brand-tag' }, 'Human review console'))),
       h('p', { class: 'sub', style: 'margin:0' }, 'Planproof sits between an AI agent and GitHub. The agent can only propose changes; a human approves exactly which ones run; every result is checked against GitHub and sealed in a signed, independently verifiable proof.'),
       h('p', { class: 'muted', style: 'margin:0;font-size:12.5px' }, 'Hackathon judges: sign in with the read-only judge account provided with the submission. It can inspect everything but can never approve or execute. Agent credentials are rejected here: an AI agent can never approve its own plan.'),
       h('div', { class: 'field' }, h('label', { for: 'rv-name' }, 'Reviewer'), name),
@@ -332,7 +332,7 @@ async function renderOverview() {
             ? h(
                 'div',
                 { class: 'empty' },
-                h('h3', {}, 'No agent sessions yet'),
+                h('h2', {}, 'No agent sessions yet'),
                 h('div', {}, 'Connect an MCP agent to ', h('code', {}, '/mcp'), ' with an agent key (see docs/MCP_SETUP.md). Plans appear here as soon as the agent starts.'),
               )
             : h(
@@ -429,7 +429,7 @@ async function renderActivity() {
         'div',
         { class: 'card' },
         rows.length === 0
-          ? h('div', { class: 'empty' }, h('h3', {}, 'Nothing here yet'), 'Agent calls appear as soon as an agent connects.')
+          ? h('div', { class: 'empty' }, h('h2', {}, 'Nothing here yet'), 'Agent calls appear as soon as an agent connects.')
           : h(
               'div',
               { class: 'tablewrap' },
@@ -722,9 +722,9 @@ function viewReview(d, reload) {
     reviewing ? toolbar : null,
     agentSummary,
     explanation,
-    d.steps.length === 0 ? h('div', { class: 'card empty' }, h('h3', {}, 'No proposed operations'), 'The agent has not staged any changes yet.') : null,
+    d.steps.length === 0 ? h('div', { class: 'card empty' }, h('h2', {}, 'No proposed operations'), 'The agent has not staged any changes yet.') : null,
     ops,
-    d.steps.length > 1 ? h('div', { class: 'card deps', style: 'margin-top:6px' }, h('div', { class: 'card-h' }, h('h3', {}, 'Dependencies'), h('span', { class: 'muted' }, 'Arrows point from a prerequisite to what needs it. Deselecting a prerequisite excludes its dependents (the server enforces this).')), h('div', { class: 'card-b' }, graph)) : null,
+    d.steps.length > 1 ? h('div', { class: 'card deps', style: 'margin-top:6px' }, h('div', { class: 'card-h' }, h('h2', {}, 'Dependencies'), h('span', { class: 'muted' }, 'Arrows point from a prerequisite to what needs it. Deselecting a prerequisite excludes its dependents (the server enforces this).')), h('div', { class: 'card-b' }, graph)) : null,
     bar,
   );
 }
@@ -914,7 +914,7 @@ function stage(x) {
 function viewExecution(d, reload) {
   const approved = d.steps.filter((x) => x.decision === 'approved');
   if (!d.approval) {
-    return h('div', { class: 'card empty' }, h('h3', {}, 'Not approved yet'), d.status === 'rejected' ? 'This plan was rejected; nothing will run.' : h('span', {}, 'Review the plan first. ', h('a', { href: `#/sessions/${d.id}/review` }, 'Go to plan review')));
+    return h('div', { class: 'card empty' }, h('h2', {}, 'Not approved yet'), d.status === 'rejected' ? 'This plan was rejected; nothing will run.' : h('span', {}, 'Review the plan first. ', h('a', { href: `#/sessions/${d.id}/review` }, 'Go to plan review')));
   }
   const ap = d.approval;
   const expired = Date.parse(ap.expiresAt) < Date.now();
@@ -1032,7 +1032,7 @@ function viewVerification(d, reload) {
     'div',
     { class: 'grid' },
     ran.length === 0
-      ? h('div', { class: 'card empty' }, h('h3', {}, 'Nothing has been executed'), 'Verification results appear after approved operations run.')
+      ? h('div', { class: 'card empty' }, h('h2', {}, 'Nothing has been executed'), 'Verification results appear after approved operations run.')
       : h('div', { class: `alert ${attention ? 'danger' : verified === ran.length ? 'success' : 'info'}` }, `${verified} of ${ran.length} approved operation(s) verified by reading GitHub back.`, attention ? ` ${attention} NEED ATTENTION.` : ''),
     ran.length
       ? h(
@@ -1206,19 +1206,19 @@ function viewProof(d) {
         h(
           'div',
           { class: 'grid two' },
-          h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('h3', {}, 'Approval record')), h('div', { class: 'card-b' }, approval ? h('pre', { class: 'mono', style: 'white-space:pre-wrap;margin:0;font-size:12px' }, JSON.stringify(approval, null, 2)) : h('span', { class: 'muted' }, 'No approval in this proof.'))),
+          h('div', { class: 'card' }, h('div', { class: 'card-h' }, h('h2', {}, 'Approval record')), h('div', { class: 'card-b' }, approval ? h('pre', { class: 'mono', style: 'white-space:pre-wrap;margin:0;font-size:12px' }, JSON.stringify(approval, null, 2)) : h('span', { class: 'muted' }, 'No approval in this proof.'))),
           h(
             'div',
             { class: 'card' },
-            h('div', { class: 'card-h' }, h('h3', {}, 'Execution & verification records')),
+            h('div', { class: 'card-h' }, h('h2', {}, 'Execution & verification records')),
             h('div', { class: 'card-b' }, exec ? h('pre', { class: 'mono', style: 'white-space:pre-wrap;margin:0 0 10px;font-size:12px' }, JSON.stringify(exec, null, 2)) : h('div', { class: 'muted' }, 'Not executed.'), verifs.map((v) => h('div', { class: 'row', style: 'margin-bottom:4px' }, h('span', { class: 'op-id' }, v.stepId), chip(v.status === 'verified' ? 'verified' : 'needs attention', v.status), h('span', { class: 'muted', style: 'font-size:12.5px' }, v.contract || '')))),
           ),
         ),
         h(
           'div',
           { class: 'card' },
-          h('div', { class: 'card-h' }, h('h3', {}, 'Ledger (hash chain)'), h('span', { class: 'muted' }, '● = covered by an Ed25519-signed checkpoint')),
-          h('div', { class: 'tablewrap' }, h('table', { class: 't ledger' }, h('thead', {}, h('tr', {}, ['#', 'Time', 'Event', 'Hash', 'Previous', ''].map((x) => h('th', {}, x)))), h('tbody', {}, bundle.events.map((e) => h('tr', {}, h('td', { class: 'mono' }, e.seq), h('td', { class: 'muted' }, new Date(e.ts).toLocaleTimeString()), h('td', { class: 'mono' }, e.type), h('td', {}, hashEl(e.hash, 10, 'Event hash')), h('td', {}, hashEl(e.prevHash, 10, 'Previous hash')), h('td', {}, cpSeqs.has(e.seq) ? h('span', { title: 'signed checkpoint', style: 'color:var(--emerald)' }, '●') : '')))))),
+          h('div', { class: 'card-h' }, h('h2', {}, 'Ledger (hash chain)'), h('span', { class: 'muted' }, '● = covered by an Ed25519-signed checkpoint')),
+          h('div', { class: 'tablewrap' }, h('table', { class: 't ledger' }, h('thead', {}, h('tr', {}, ['#', 'Time', 'Event', 'Hash', 'Previous'].map((x) => h('th', {}, x)), h('th', {}, h('span', { class: 'sr-only' }, 'Signed checkpoint')))), h('tbody', {}, bundle.events.map((e) => h('tr', {}, h('td', { class: 'mono' }, e.seq), h('td', { class: 'muted' }, new Date(e.ts).toLocaleTimeString()), h('td', { class: 'mono' }, e.type), h('td', {}, hashEl(e.hash, 10, 'Event hash')), h('td', {}, hashEl(e.prevHash, 10, 'Previous hash')), h('td', {}, cpSeqs.has(e.seq) ? h('span', { title: 'signed checkpoint', style: 'color:var(--emerald)' }, '●') : '')))))),
         ),
       );
     } catch (e) {
@@ -1237,6 +1237,7 @@ async function renderVerifyPage() {
   const file = h('input', {
     type: 'file',
     accept: 'application/json,.json',
+    'aria-label': 'Choose a proof bundle file (JSON)',
     onchange: async (e) => {
       const f = e.target.files[0];
       if (f) ta.value = await f.text();
