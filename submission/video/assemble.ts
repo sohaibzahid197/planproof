@@ -5,16 +5,19 @@
 //
 //   node submission/video/assemble.ts --audio-dir submission/video/voice [--out file.mp4]
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 export const WORK = resolve('submission/video/.work');
+// The opening title scene shows the submission cover (designed image) when it exists.
+export const COVER = resolve('submission/PLANPROOF_COVER.png');
 export type Mark = { id: string; start: number; end: number; narration: string; caption: string };
 
 const probe = (f: string) => Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString());
 
-export function assemble(audioDir: string, outFile: string, opts: { clean: boolean; work?: string; silent?: boolean }) {
+export function assemble(audioDir: string, outFile: string, opts: { clean: boolean; work?: string; silent?: boolean; cover?: string | null }) {
   const WORK_DIR = opts.work ?? WORK;
+  const cover = opts.cover === null ? undefined : (opts.cover ?? (existsSync(COVER) ? COVER : undefined));
   const { scenes } = JSON.parse(readFileSync(`${WORK_DIR}/marks.json`, 'utf8')) as { scenes: Mark[] };
   const raw = join(`${WORK_DIR}/raw`, readdirSync(`${WORK_DIR}/raw`).find((f) => f.endsWith('.webm'))!);
   const files = readdirSync(audioDir).filter((f) => /\.(wav|aiff|m4a|mp3|caf)$/i.test(f));
@@ -45,15 +48,22 @@ export function assemble(audioDir: string, outFile: string, opts: { clean: boole
   const TAIL = 0.45;
   const args = ['-y', '-loglevel', 'error', '-i', raw];
   clips.forEach((c) => args.push('-i', c.file));
+  const lens = scenes.map((s, i) => Math.max(s.end - s.start, LEAD + clips[i]!.dur + TAIL));
+  const titleIdx = scenes.findIndex((s) => s.id === 'title');
+  const coverInput = clips.length + 1;
+  if (cover && titleIdx >= 0) args.push('-loop', '1', '-framerate', '30', '-t', lens[titleIdx]!.toFixed(3), '-i', cover);
   const parts: string[] = [];
   const labels: string[] = [];
   let total = 0;
   scenes.forEach((s, i) => {
     const screen = s.end - s.start;
-    const len = Math.max(screen, LEAD + clips[i]!.dur + TAIL);
+    const len = lens[i]!;
     const hold = len - screen;
     total += len;
-    parts.push(`[0:v]trim=start=${s.start.toFixed(3)}:end=${s.end.toFixed(3)},setpts=PTS-STARTPTS,fps=30${hold > 0.01 ? `,tpad=stop_mode=clone:stop_duration=${hold.toFixed(3)}` : ''},scale=1920:1080:flags=lanczos,format=yuv420p[v${i}]`);
+    if (cover && i === titleIdx) {
+      // Cover image instead of the HTML title card: fades in from black, then holds.
+      parts.push(`[${coverInput}:v]scale=1920:1080:flags=lanczos,setsar=1,fps=30,format=yuv420p,fade=t=in:st=0:d=0.6,trim=duration=${len.toFixed(3)}[v${i}]`);
+    } else parts.push(`[0:v]trim=start=${s.start.toFixed(3)}:end=${s.end.toFixed(3)},setpts=PTS-STARTPTS,fps=30${hold > 0.01 ? `,tpad=stop_mode=clone:stop_duration=${hold.toFixed(3)}` : ''},scale=1920:1080:flags=lanczos,format=yuv420p[v${i}]`);
     parts.push(`[${i + 1}:a]adelay=${LEAD * 1000}|${LEAD * 1000},apad,atrim=0:${len.toFixed(3)},asetpts=PTS-STARTPTS[a${i}]`);
     labels.push(`[v${i}][a${i}]`);
     console.log(`${String(i).padStart(2, '0')} ${s.id.padEnd(13)} narration ${clips[i]!.dur.toFixed(1).padStart(5)} s  screen ${screen.toFixed(1).padStart(5)} s${hold > 0.01 ? `  (+${hold.toFixed(1)} s held)` : ''}`);
@@ -72,6 +82,11 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve('submission/video/as
     return i > 0 ? process.argv[i + 1] : undefined;
   };
   const dir = arg('--audio-dir');
-  if (!dir) throw new Error('usage: assemble.ts --audio-dir <dir> [--out file.mp4] [--raw-audio]');
-  assemble(resolve(dir), resolve(arg('--out') ?? 'submission/PLANPROOF_DEMO.mp4'), { clean: !process.argv.includes('--raw-audio') });
+  if (!dir) throw new Error('usage: assemble.ts --audio-dir <dir> [--out file.mp4] [--raw-audio] [--work dir] [--silent] [--no-cover]');
+  assemble(resolve(dir), resolve(arg('--out') ?? 'submission/PLANPROOF_DEMO.mp4'), {
+    clean: !process.argv.includes('--raw-audio'),
+    work: arg('--work') ? resolve(arg('--work')!) : undefined,
+    silent: process.argv.includes('--silent'),
+    cover: process.argv.includes('--no-cover') ? null : undefined,
+  });
 }

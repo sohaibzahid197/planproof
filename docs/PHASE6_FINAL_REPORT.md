@@ -73,9 +73,10 @@ We do not claim to be the first or the only project doing this.
 ## 6. Cover image
 
 - **File:** `submission/PLANPROOF_COVER.png`, **1920×1080 (16:9)**, as the guide asks.
-- **Content:** the wordmark, the tagline and the six-step flow. No stock imagery, logos or metrics.
-- **Source:** `submission/source/cover.html`.
-- **Status:** COMPLETE AND VERIFIED (inspected).
+- **Content:** the logo, the wordmark and the tagline, plus an illustration: an agent proposes plan cards, a human stamps approval, one card is rejected (red ✗), and the approved work goes into a fingerprint-sealed block. No metrics or third-party logos; the only text is "Planproof" and the tagline, both spelled correctly.
+- **Source:** designed by Sohaib with ChatGPT image generation (Dec 12). The original (1672×941, 16:9) is `submission/source/cover-designed-original.png`, scaled to 1920×1080. The earlier HTML cover is kept as `submission/assets/cover-generated.png`.
+- **In the videos:** both demo videos open on this cover (fade in from black) in place of the HTML title card. Their lengths are unchanged.
+- **Status:** COMPLETE AND VERIFIED (inspected, and checked in the video frames).
 
 ## 7. Submission form readiness
 
