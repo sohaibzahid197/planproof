@@ -20,7 +20,7 @@ export function assemble(audioDir: string, outFile: string, opts: { clean: boole
   const cover = opts.cover === null ? undefined : (opts.cover ?? (existsSync(COVER) ? COVER : undefined));
   const { scenes } = JSON.parse(readFileSync(`${WORK_DIR}/marks.json`, 'utf8')) as { scenes: Mark[] };
   const raw = join(`${WORK_DIR}/raw`, readdirSync(`${WORK_DIR}/raw`).find((f) => f.endsWith('.webm'))!);
-  const files = readdirSync(audioDir).filter((f) => /\.(wav|aiff|m4a|mp3|caf)$/i.test(f));
+  const files = readdirSync(audioDir).filter((f) => /\.(wav|aiff|m4a|mp3|caf|aac|ogg|opus|webm|mp4)$/i.test(f));
   const prep = `${WORK_DIR}/prep`;
   rmSync(prep, { recursive: true, force: true });
   mkdirSync(prep, { recursive: true });
