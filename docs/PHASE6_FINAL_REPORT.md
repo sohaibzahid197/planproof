@@ -45,11 +45,12 @@ We do not claim to be the first or the only project doing this.
 | Item | Result |
 |---|---|
 | File | `submission/PLANPROOF_DEMO.mp4` |
-| Length and format | **2:01**, 1920×1080, 30 fps, H.264 + AAC, 8.9 MB. Within the official limits (MP4, ≤300 MB, under 5 min recommended). |
+| Length and format | **1:59**, 1920×1080, 30 fps, H.264 + AAC, 9.1 MB. Within the official limits (MP4, ≤300 MB, under 5 min recommended). |
 | How it was made | `submission/video/build-video.sh`. Headless Chrome recorded the **live public demo** as the read-only judge, live public GitHub, and title cards. The agent segment shows the **real Dec 11 Claude Code transcript**, labelled "Recorded real run". |
 | Credentials | The judge signs in through the API before recording starts, so no credential appears on screen. |
-| What was checked | One frame from every scene was inspected: captions readable, right screens, the tamper rejection visible. Video and audio streams are both 121.0 s long. Audio levels are normal (mean −16 dB, peak −1.4 dB). |
-| Not checked | Nobody has watched it end to end with sound. The narration is a synthetic macOS voice (Samantha). |
+| Narration | **Sohaib's own voice** (12 voice notes, Dec 13), fitted scene by scene with `submission/video/assemble.ts`: silence at each end cut (never inside speech), loudness evened out. Where a voice note runs longer than its screen, the last frame is held; where it is much shorter, the screen plays slightly faster (at most 1.21× here). The synthetic-voice cut stays in git history. |
+| What was checked | Frames from every scene inspected: the cover opening, captions readable, right screens, and the tamper rejection visible as the line ends. Every trimmed clip starts and ends quietly (no words cut). Video and audio streams are both 118.7 s long. No silent gap of 2 s or more. Audio levels are normal (mean −17 dB, peak −1.3 dB). |
+| Not checked | Nobody has watched it end to end with sound yet. |
 
 **Status:** CREATED BUT NOT VERIFIED (playback with sound). **REQUIRES MY ACTION:**
 1. Watch it once.
